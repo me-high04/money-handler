@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { TopBar } from '../components/Layout.jsx';
 import QuickAdd from '../components/QuickAdd.jsx';
 import CategoryPicker from '../components/CategoryPicker.jsx';
@@ -62,6 +63,10 @@ export default function Transactions() {
   return (
     <>
       <TopBar title="Tranzacții" />
+      <Link to="/recurente" className="card mobile-only" style={{ padding: '14px 18px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+        <span><b>Recurente</b><span className="small muted" style={{ display: 'block' }}>Chirie, abonamente, salariu — se trec singure</span></span>
+        <b style={{ color: 'var(--blue-ink)', fontSize: 20 }}>›</b>
+      </Link>
       {unknown.length > 0 && (
         <button type="button" className="mobile-only tip warn" style={{ border: 0, textAlign: 'left' }}
           onClick={() => { setOpen(unknown[0].id); setFixing(unknown[0]); }}>
