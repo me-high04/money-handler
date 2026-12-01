@@ -6,7 +6,7 @@ import { useData } from '../context.jsx';
 import { useMonth } from '../lib/useMonth.js';
 import { api } from '../lib/api.js';
 import { monthStart, today, MONTHS } from '../lib/dates.js';
-import { lei, num } from '../lib/format.js';
+import { lei, leiR, num } from '../lib/format.js';
 
 const toNum = (s) => Number(String(s).replace(/\s/g, '').replace(/\.(?=\d{3}\b)/g, '').replace(',', '.'));
 const monthName = (iso) => { const [y, m] = iso.split('-').map(Number); return `${MONTHS[m - 1]} ${y}`; };
@@ -54,9 +54,9 @@ function GoalCard({ g, i, p, onChanged }) {
       </div>
       <div className={`tip ${warn ? 'warn' : 'ok'}`}>{goalTipText(g, p)}</div>
       {!mode && (
-        <div style={{ display: 'flex', gap: 8 }}>
-          <button type="button" className="btn sm blue" style={{ flex: '1 1 0' }} onClick={() => setMode('add')}>Pune bani</button>
-          <button type="button" className="btn sm ghost" style={{ flex: '1 1 0' }} onClick={() => setMode('buy')}>Am cumpărat</button>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+          <button type="button" className="btn sm blue" style={{ flex: '1 1 120px' }} onClick={() => setMode('add')}>Pune bani</button>
+          <button type="button" className="btn sm ghost" style={{ flex: '1 1 120px' }} onClick={() => setMode('buy')}>Am cumpărat</button>
         </div>
       )}
       {mode && (
@@ -65,8 +65,8 @@ function GoalCard({ g, i, p, onChanged }) {
             <input className="input" autoFocus inputMode="decimal" value={val} onChange={(e) => setVal(e.target.value)}
               placeholder={mode === 'add' ? (p?.needed ? String(p.needed) : '200') : String(g.target_amount)} />
           </label>
-          <div style={{ display: 'flex', gap: 8 }}>
-            <button className="btn sm" style={{ flex: '1 1 0' }}>{mode === 'add' ? 'Pune' : 'Închide obiectivul'}</button>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+            <button className="btn sm" style={{ flex: '1 1 140px' }}>{mode === 'add' ? 'Pune' : 'Închide obiectivul'}</button>
             <button type="button" className="btn sm ghost" onClick={() => { setMode(null); setErr(null); }}>Anulează</button>
           </div>
           {mode === 'buy' && <div className="small muted">Ce ai strâns nu se mai numără încă o dată la cheltuieli. Doar diferența, dacă a costat mai mult.</div>}
@@ -107,7 +107,7 @@ export default function Goals() {
         <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-end', gap: 12 }}>
           <div>
             <div className="eyebrow">BANI LIBERI PE LUNĂ</div>
-            <div style={{ fontSize: 40, fontWeight: 700, lineHeight: 1.1 }}>{m.free == null ? '—' : lei(m.free)}</div>
+            <div style={{ fontSize: 40, fontWeight: 700, lineHeight: 1.1 }}>{m.free == null ? '—' : leiR(m.free)}</div>
             <div className="body small">{m.free == null ? 'Am nevoie de cel puțin o lună încheiată de date ca să calculez.' : 'media ultimelor 3 luni: venituri − cheltuieli (fără economii)'}</div>
           </div>
           {allocs.length > 0 && <div className="body small desktop-only" style={{ textAlign: 'right' }}>Așa îi împart între obiective,<br />după termen și prioritate:</div>}

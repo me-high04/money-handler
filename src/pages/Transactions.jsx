@@ -46,17 +46,17 @@ export default function Transactions() {
   const unknown = all.filter((t) => !t.category_id && !t.paid_from_goal);
 
   const setCategory = async (t, cat) => {
-    await api.updateTransaction(t.id, { category_id: cat.id });
-    const kw = learnKeyword(t.note || t.raw_text || '');
-    if (kw) { await api.learn(kw, cat.id); reloadRefs(); }
-    setFixing(null);
-    refresh();
+    try {
+      await api.updateTransaction(t.id, { category_id: cat.id });
+      const kw = learnKeyword(t.note || t.raw_text || '');
+      if (kw) { await api.learn(kw, cat.id); reloadRefs(); }
+      setFixing(null);
+      refresh();
+    } catch (e) { window.alert(e.message); }
   };
   const remove = async (t) => {
     if (!window.confirm(`Șterg „${t.note || 'tranzacția'}” de ${lei(t.amount)}?`)) return;
-    await api.deleteTransaction(t.id);
-    setOpen(null);
-    refresh();
+    try { await api.deleteTransaction(t.id); setOpen(null); refresh(); } catch (e) { window.alert(e.message); }
   };
 
   return (
@@ -87,7 +87,7 @@ export default function Transactions() {
             const net = items.reduce((a, t) => a + (t.type === 'income' ? 1 : -1) * Number(t.amount), 0);
             return (
               <div key={day}>
-                <div className="dayhead"><b>{dayLabel(day)}</b><span>{net >= 0 ? '+' : '−'}{lei(Math.abs(net))}</span></div>
+                <div className="dayhead"><b>{dayLabel(day)}</b><span className="money">{net >= 0 ? '+' : '−'}{lei(Math.abs(net))}</span></div>
                 {items.map((t) => {
                   const tc = top(t.category_id);
                   const col = tc ? catColors(tc.name, tc.kind) : { bg: '#FFF4E6', fg: '#8A3B00', ring: '#F08C00' };
@@ -99,12 +99,14 @@ export default function Transactions() {
                         <div className="cico" style={{ background: col.bg, color: col.fg }}>{tc ? tc.name[0] : '?'}</div>
                         <div style={{ flex: '1 1 auto', minWidth: 0 }}>
                           <div className="name">
-                            {t.note || label(t.category_id)}{' '}
+                            <span className="ellipsis">{t.note || label(t.category_id)}</span>
+                          </div>
+                          <div className="small muted" style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
+                            <span className="ellipsis">{label(t.category_id)}</span>
                             {t.source === 'recurring' && <span className="tag">recurent</span>}
                             {!t.category_id && !t.paid_from_goal && <span className="tag warn">de verificat</span>}
                             {t.paid_from_goal && <span className="tag">din obiectiv</span>}
                           </div>
-                          <div className="small muted">{label(t.category_id)}</div>
                         </div>
                         <div className="amt" style={{ color: t.type === 'income' ? 'var(--green)' : 'var(--ink)' }}>
                           {t.type === 'income' ? '+' : '−'}{lei(t.amount)}
@@ -132,7 +134,7 @@ export default function Transactions() {
         <aside className="side stack desktop-only" style={{ gap: 24 }}>
           <section className="hero" style={{ gap: 4, padding: 24 }}>
             <div className="label">Cheltuit în lună</div>
-            <div style={{ fontSize: 36, fontWeight: 700 }}>−{lei(spent)}</div>
+            <div className="money" style={{ fontSize: 'clamp(24px, 3vw, 36px)', fontWeight: 700 }}>−{lei(spent)}</div>
             <div className="label">{all.filter((t) => t.type === 'expense').length} cheltuieli · {all.filter((t) => t.type === 'income').length} venituri</div>
           </section>
           {unknown.length > 0 && (

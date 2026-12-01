@@ -4,7 +4,7 @@ import QuickAdd from '../components/QuickAdd.jsx';
 import { CategoryDonut, GoalMini } from '../components/Pieces.jsx';
 import { useMonth } from '../lib/useMonth.js';
 import { monthStart, MONTHS } from '../lib/dates.js';
-import { lei } from '../lib/format.js';
+import { leiR } from '../lib/format.js';
 
 export default function Home({ user }) {
   const month = monthStart();
@@ -20,10 +20,10 @@ export default function Home({ user }) {
       <div className="row">
         <section className="hero side">
           <div className="label">Îți mai rămân</div>
-          <div className="big">{m.cur ? lei(m.cur.balance) : '…'}</div>
+          <div className="big">{m.cur ? leiR(m.cur.balance) : '…'}</div>
           <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-            <div className="mini"><div className="label">Încasat</div><b>{m.cur ? lei(m.cur.income) : '…'}</b></div>
-            <div className="mini"><div className="label">Cheltuit</div><b>{m.cur ? lei(m.cur.expenses) : '…'}</b></div>
+            <div className="mini"><div className="label">Încasat</div><b>{m.cur ? leiR(m.cur.income) : '…'}</b></div>
+            <div className="mini"><div className="label">Cheltuit</div><b>{m.cur ? leiR(m.cur.expenses) : '…'}</b></div>
           </div>
         </section>
         <div className="grow desktop-only"><QuickAdd /></div>

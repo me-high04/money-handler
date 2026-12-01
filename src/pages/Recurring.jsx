@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { TopBar } from '../components/Layout.jsx';
 import { useData, useLoad } from '../context.jsx';
 import { api } from '../lib/api.js';
-import { lei } from '../lib/format.js';
+import { lei, leiR } from '../lib/format.js';
 import { catColors } from '../lib/colors.js';
 import { MONTHS } from '../lib/dates.js';
 
@@ -58,11 +58,10 @@ export default function Recurring() {
     } catch (err) { setMsg(err.message); }
   };
 
-  const toggle = async (r) => { await api.updateRecurring(r.id, { active: !r.active }); refresh(); };
+  const toggle = async (r) => { try { await api.updateRecurring(r.id, { active: !r.active }); refresh(); } catch (e) { window.alert(e.message); } };
   const remove = async (r) => {
     if (!window.confirm(`Șterg recurența „${r.name}”? Tranzacțiile deja trecute rămân.`)) return;
-    await api.deleteRecurring(r.id);
-    refresh();
+    try { await api.deleteRecurring(r.id); refresh(); } catch (e) { window.alert(e.message); }
   };
 
   const formEl = (
@@ -94,8 +93,8 @@ export default function Recurring() {
       <div className="row" style={{ alignItems: 'flex-start' }}>
         <div className="grow stack" style={{ gap: 24 }}>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 16 }}>
-            <div className="hero" style={{ padding: 22, gap: 2 }}><div className="label">Cheltuieli fixe / lună</div><div style={{ fontSize: 30, fontWeight: 700 }}>{lei(fixedOut)}</div></div>
-            <div className="stat" style={{ padding: 22 }}><div className="label">Venituri fixe / lună</div><b style={{ color: 'var(--green)', fontSize: 30 }}>{lei(fixedIn)}</b></div>
+            <div className="hero" style={{ padding: 22, gap: 2 }}><div className="label">Fixe / lună</div><div className="money" style={{ fontSize: 'clamp(18px, 5.5vw, 30px)', fontWeight: 700 }}>{leiR(fixedOut)}</div></div>
+            <div className="stat" style={{ padding: 22 }}><div className="label">Venit fix / lună</div><b style={{ color: 'var(--green)', fontSize: 'clamp(18px, 5.5vw, 30px)' }}>{leiR(fixedIn)}</b></div>
           </div>
           <section className="card" style={{ padding: '8px 28px' }}>
             {data && rules.length === 0 && <div className="empty">Nicio recurentă încă. Adaugă chiria, abonamentele, salariul.</div>}
@@ -109,10 +108,11 @@ export default function Recurring() {
                   </div>
                   <div className="cico desktop-only" style={{ background: col.bg, color: col.fg }}>{tc ? tc.name[0] : '?'}</div>
                   <div style={{ flex: '1 1 auto', minWidth: 0 }}>
-                    <div style={{ fontSize: 15, fontWeight: 700 }}>{r.name}</div>
-                    <div className="small muted">{label(r.category_id)}{r.active ? ` · următoarea: ${nextDate(r.day_of_month)}` : ' · oprită'}</div>
+                    <div className="ellipsis" style={{ fontSize: 15, fontWeight: 700 }}>{r.name}</div>
+                    <div className="small muted ellipsis">{label(r.category_id)}{r.active ? ` · următoarea: ${nextDate(r.day_of_month)}` : ' · oprită'}</div>
+                    <b className="mobile-only nowrap" style={{ display: 'block', fontSize: 13, marginTop: 2, color: r.type === 'income' ? 'var(--green)' : 'var(--ink)' }}>{r.type === 'income' ? '+' : '−'}{lei(r.amount)}</b>
                   </div>
-                  <b style={{ fontSize: 16, color: r.type === 'income' ? 'var(--green)' : 'var(--ink)', whiteSpace: 'nowrap' }}>{r.type === 'income' ? '+' : '−'}{lei(r.amount)}</b>
+                  <b className="desktop-only nowrap" style={{ fontSize: 16, color: r.type === 'income' ? 'var(--green)' : 'var(--ink)' }}>{r.type === 'income' ? '+' : '−'}{lei(r.amount)}</b>
                   <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, color: 'var(--muted)' }}>
                     <input type="checkbox" checked={r.active} onChange={() => toggle(r)} style={{ width: 20, height: 20, accentColor: '#3B5BDB' }} />
                     <span className="desktop-only">Activ</span>

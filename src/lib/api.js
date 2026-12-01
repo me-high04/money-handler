@@ -1,12 +1,13 @@
 import { supabase } from '../supabase.js';
 import { monthEnd } from './dates.js';
+import { mockApi } from './mock.js';
 
 const must = ({ data, error }) => {
   if (error) throw new Error(error.message);
   return data;
 };
 
-export const api = {
+const realApi = {
   categories: async () => must(await supabase.from('categories').select('*').order('name')),
   rules: async () => must(await supabase.from('keyword_rules').select('keyword, category_id')),
 
@@ -45,3 +46,6 @@ export const api = {
   addGoal: async (row) => must(await supabase.from('goals').insert(row)),
   updateGoal: async (id, patch) => must(await supabase.from('goals').update(patch).eq('id', id))
 };
+
+// VITE_MOCK=1 → date false, doar pentru testare locală
+export const api = import.meta.env.VITE_MOCK === '1' ? mockApi : realApi;

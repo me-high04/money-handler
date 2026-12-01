@@ -4,7 +4,7 @@ import MonthSwitch from '../components/MonthSwitch.jsx';
 import { CategoryDonut } from '../components/Pieces.jsx';
 import { useMonth } from '../lib/useMonth.js';
 import { monthStart, monthShort, monthLabel } from '../lib/dates.js';
-import { lei, num, pct } from '../lib/format.js';
+import { leiR as lei, num, pct } from '../lib/format.js';
 import { catColors } from '../lib/colors.js';
 
 export default function Report() {
@@ -31,7 +31,7 @@ export default function Report() {
           <div className="sub" style={{ fontWeight: 700, color: diffPct == null ? undefined : diffPct <= 0 ? 'var(--green)' : 'var(--warn-ink)' }}>{diffPct == null ? ' ' : `${diffPct > 0 ? '+' : diffPct < 0 ? '−' : ''}${Math.abs(diffPct)}% față de luna trecută`}</div></div>
         <div className="stat"><div className="label">Pus deoparte</div><b style={{ color: '#5F3DC4' }}>{lei(saved)}</b>
           <div className="sub">{income ? `${pct(saved, income)}% din venit` : ' '}</div></div>
-        <div className="hero" style={{ padding: 20, gap: 2, borderRadius: 22 }}><div className="label" style={{ fontSize: 13 }}>Rămas</div><b style={{ fontSize: 26 }}>{lei(cur.balance)}</b>
+        <div className="hero" style={{ padding: 20, gap: 2, borderRadius: 22 }}><div className="label" style={{ fontSize: 13 }}>Rămas</div><b className="money" style={{ fontSize: 'clamp(18px, 5vw, 26px)' }}>{lei(cur.balance)}</b>
           <div className="label" style={{ fontSize: 13 }}>{best && best.month === month && Number(cur.balance) > 0 ? 'cea mai bună lună din 6' : ' '}</div></div>
       </section>
 
@@ -74,13 +74,13 @@ export default function Report() {
       <section className="card" style={{ display: 'flex', flexWrap: 'wrap', gap: 32, alignItems: 'center' }}>
         <div style={{ flex: '0 1 auto' }}><CategoryDonut cats={catsNow} total={spent} size={180} compact /></div>
         <div style={{ flex: '1 1 420px', minWidth: 0 }}>
-          <div className="table-row small muted" style={{ fontSize: 13 }}><span>Categorie</span><span>{monthShort(month)}</span><span>Luna trecută</span><span>Diferență</span></div>
+          <div className="table-row small muted" style={{ fontSize: 13 }}><span>Categorie</span><span>{monthShort(month)}</span><span className="hide-sm">Luna trecută</span><span>Diferență</span></div>
           {rows.length === 0 && <div className="empty">Nimic de comparat încă.</div>}
           {rows.map((r) => (
             <div key={r.category} className="table-row">
-              <span className="legend"><span className="dot" style={{ background: catColors(r.category).ring }} />{r.category}</span>
+              <span className="legend" style={{ minWidth: 0 }}><span className="dot" style={{ background: catColors(r.category).ring }} /><span className="ellipsis">{r.category}</span></span>
               <b>{num(r.now)}</b>
-              <span className="muted">{num(r.prev)}</span>
+              <span className="muted hide-sm">{num(r.prev)}</span>
               <b style={{ color: r.diff > 0 ? '#B35100' : r.diff < 0 ? 'var(--green)' : 'var(--muted)' }}>
                 {r.pct == null ? (r.now ? 'nou' : '0') : `${r.pct > 0 ? '+' : r.pct < 0 ? '−' : ''}${Math.abs(r.pct)}%`}
               </b>
@@ -89,7 +89,7 @@ export default function Report() {
           {catsNow.find((c) => c.category === 'Economii / Obiective') && (
             <div className="table-row">
               <span className="legend"><span className="dot" style={{ background: catColors('Economii / Obiective').ring }} />Economii / Obiective</span>
-              <b>{num(catsNow.find((c) => c.category === 'Economii / Obiective').total)}</b><span /><span />
+              <b>{num(catsNow.find((c) => c.category === 'Economii / Obiective').total)}</b><span className="hide-sm" /><span />
             </div>
           )}
         </div>

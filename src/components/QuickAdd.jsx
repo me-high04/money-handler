@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useData } from '../context.jsx';
 import { api } from '../lib/api.js';
 import { parseEntry, learnKeyword, normalize } from '../lib/parser.js';
@@ -17,6 +17,7 @@ export default function QuickAdd({ title = 'Ce ai mai cheltuit?', autoFocus = fa
   const [msg, setMsg] = useState(null);
   const [frequent, setFrequent] = useState([]);
   const inputRef = useRef(null);
+  const fid = useId();
 
   const parsed = useMemo(() => parseEntry(text, { categories, rules }), [text, categories, rules]);
 
@@ -76,9 +77,9 @@ export default function QuickAdd({ title = 'Ce ai mai cheltuit?', autoFocus = fa
 
   return (
     <form className="card stack" onSubmit={submit}>
-      <label htmlFor="quick" style={{ fontSize: 18, fontWeight: 700 }}>{title}</label>
+      <label htmlFor={fid} style={{ fontSize: 18, fontWeight: 700 }}>{title}</label>
       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-        <input id="quick" ref={inputRef} className="field" style={{ flex: '1 1 220px' }} autoFocus={autoFocus}
+        <input id={fid} ref={inputRef} className="field" style={{ flex: '1 1 220px' }} autoFocus={autoFocus}
           placeholder="ex. 45 cafea  ·  +5200 salariu" value={text} autoComplete="off"
           onChange={(e) => { setText(e.target.value); setPicking(false); setMsg(null); }} />
         <button className="btn" disabled={busy || !text.trim()}>Adaugă</button>
@@ -89,7 +90,7 @@ export default function QuickAdd({ title = 'Ce ai mai cheltuit?', autoFocus = fa
           {t ? <div className="cico" style={{ width: 36, height: 36, background: col.bg, color: col.fg }}>{t.name[0]}</div>
              : <div className="cico" style={{ width: 36, height: 36, background: '#FFF4E6', color: '#8A3B00' }}>?</div>}
           <div style={{ flex: '1 1 auto', minWidth: 0, fontSize: 14 }}>
-            <b>{parsed.categoryId ? label(parsed.categoryId) : 'Categorie necunoscută'}</b>
+            <b className="ellipsis" style={{ display: 'block' }}>{parsed.categoryId ? label(parsed.categoryId) : 'Categorie necunoscută'}</b>
             <div className="small muted">
               {parsed.type === 'income' ? 'Venit' : 'Cheltuială'}
               {parsed.dateHint === 'ieri' ? ' · ieri' : ''}

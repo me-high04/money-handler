@@ -3,6 +3,7 @@ import { BrowserRouter, Route, Routes, Navigate } from 'react-router-dom';
 import { supabase } from './supabase.js';
 import { DataProvider } from './context.jsx';
 import Layout from './components/Layout.jsx';
+import ErrorBoundary from './components/ErrorBoundary.jsx';
 import Login from './pages/Login.jsx';
 import Home from './pages/Home.jsx';
 import Transactions from './pages/Transactions.jsx';
@@ -14,6 +15,7 @@ export default function App() {
   const [session, setSession] = useState(undefined);
 
   useEffect(() => {
+    if (import.meta.env.VITE_MOCK === '1') { setSession({ user: { id: 'mock', email: 'mihai@example.com' } }); return undefined; }
     supabase.auth.getSession().then(({ data }) => setSession(data.session));
     const { data } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
     return () => data.subscription.unsubscribe();
@@ -23,6 +25,7 @@ export default function App() {
   if (!session) return <Login />;
 
   return (
+    <ErrorBoundary>
     <DataProvider key={session.user.id}>
       <BrowserRouter>
         <Routes>
@@ -37,5 +40,6 @@ export default function App() {
         </Routes>
       </BrowserRouter>
     </DataProvider>
+    </ErrorBoundary>
   );
 }
