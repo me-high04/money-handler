@@ -9,6 +9,7 @@ const MAP = {
   'Sănătate': { ring: '#FA5252', bg: '#FFE3E3', fg: '#A51111' },
   'Personal': { ring: '#BE4BDB', bg: '#F3D9FA', fg: '#862E9C' },
   'Cadouri': { ring: '#FAB005', bg: '#FFF3BF', fg: '#7A5A00' },
+  'Donații': { ring: '#0CA678', bg: '#C3FAE8', fg: '#087F5B' },
   'Altele': { ring: '#868E96', bg: '#E9ECEF', fg: '#495057' }
 };
 const INCOME = { ring: '#2F9E44', bg: '#EBFBEE', fg: '#1F6E30' };

@@ -8,7 +8,9 @@ const cats = [
   { id: 'super', name: 'Supermarket', kind: 'expense', parent_id: 'food', keywords: ['lidl', 'kaufland'] },
   { id: 'deliv', name: 'Livrări', kind: 'expense', parent_id: 'food', keywords: ['glovo', 'bolt food'] },
   { id: 'taxi', name: 'Taxi', kind: 'expense', parent_id: 'tr', keywords: ['bolt', 'uber'] },
-  { id: 'sal', name: 'Salariu', kind: 'income', parent_id: null, keywords: ['salariu'] }
+  { id: 'sal', name: 'Salariu', kind: 'income', parent_id: null, keywords: ['salariu'] },
+  { id: 'tips', name: 'Tips', kind: 'income', parent_id: null, keywords: ['tips', 'tip', 'bacsis', 'bacsisuri'] },
+  { id: 'don', name: 'Donații', kind: 'expense', parent_id: null, keywords: ['donatie', 'donatii', 'caritate', 'crucea rosie'] }
 ];
 
 describe('parseAmount', () => {
@@ -49,6 +51,17 @@ describe('parseEntry', () => {
   });
   it('understands ieri', () => {
     expect(parseEntry('ieri 20 cafea', { categories: cats }).dateHint).toBe('ieri');
+  });
+});
+
+describe('tips și donații', () => {
+  it('tips e venit, chiar fără +', () => {
+    expect(parseEntry('120 tips', { categories: cats })).toMatchObject({ type: 'income', categoryId: 'tips', amount: 120 });
+    expect(parseEntry('+85 bacșiș', { categories: cats })).toMatchObject({ type: 'income', categoryId: 'tips' });
+  });
+  it('donațiile sunt cheltuieli', () => {
+    expect(parseEntry('50 donație Crucea Roșie', { categories: cats })).toMatchObject({ type: 'expense', categoryId: 'don' });
+    expect(parseEntry('100 donatii', { categories: cats }).categoryId).toBe('don');
   });
 });
 
