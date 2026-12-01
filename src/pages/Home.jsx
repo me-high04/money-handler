@@ -1,0 +1,53 @@
+import { Link } from 'react-router-dom';
+import { TopBar } from '../components/Layout.jsx';
+import QuickAdd from '../components/QuickAdd.jsx';
+import { CategoryDonut, GoalMini } from '../components/Pieces.jsx';
+import { useMonth } from '../lib/useMonth.js';
+import { monthStart, MONTHS } from '../lib/dates.js';
+import { lei } from '../lib/format.js';
+
+export default function Home({ user }) {
+  const month = monthStart();
+  const m = useMonth(month);
+  const name = user.email.split('@')[0].split(/[._-]/)[0];
+  const hello = `Salut, ${name.charAt(0).toUpperCase() + name.slice(1)}`;
+  const title = `Cum stai în ${MONTHS[new Date().getMonth()]}`;
+
+  return (
+    <>
+      <TopBar hello={hello} title={title} />
+      {m.error && <div className="err">{m.error}</div>}
+      <div className="row">
+        <section className="hero side">
+          <div className="label">Îți mai rămân</div>
+          <div className="big">{m.cur ? lei(m.cur.balance) : '…'}</div>
+          <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+            <div className="mini"><div className="label">Încasat</div><b>{m.cur ? lei(m.cur.income) : '…'}</b></div>
+            <div className="mini"><div className="label">Cheltuit</div><b>{m.cur ? lei(m.cur.expenses) : '…'}</b></div>
+          </div>
+        </section>
+        <div className="grow desktop-only"><QuickAdd /></div>
+      </div>
+
+      <div className="row">
+        <section className="card grow">
+          {m.catsNow && <CategoryDonut cats={m.catsNow} total={Number(m.cur.expenses)} />}
+        </section>
+        <section className="dark side">
+          <div className="eyebrow">SFATUL LUNII</div>
+          <div className="title">{m.tip?.title || '…'}</div>
+          <div className="body">{m.tip?.body}</div>
+        </section>
+      </div>
+
+      {m.goals && (
+        <section className="grid3">
+          {m.goals.slice(0, 2).map((g, i) => <GoalMini key={g.id} g={g} i={i} p={m.plan[g.id]} />)}
+          <Link to="/obiective" className="card" style={{ padding: 20, display: 'flex', alignItems: 'center', gap: 12, fontWeight: 700, color: 'var(--blue-ink)' }}>
+            {m.goals.length > 2 ? `Vezi toate cele ${m.goals.length} obiective ›` : '+ Obiectiv nou'}
+          </Link>
+        </section>
+      )}
+    </>
+  );
+}
