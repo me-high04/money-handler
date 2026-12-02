@@ -8,7 +8,7 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg'],
-      workbox: { globIgnores: ['ocr/**'] },
+      workbox: { globIgnores: ['ocr/**'], globPatterns: ['**/*.{js,css,html,svg,woff2}'] },
       manifest: {
         name: 'Money Handler',
         short_name: 'Money',

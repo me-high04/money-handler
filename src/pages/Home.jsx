@@ -33,7 +33,7 @@ export default function Home({ user }) {
       </div>
 
       <div className="row">
-        <section className="card grow">
+        <section className={`card grow ${m.catsNow ? '' : 'reserve-chart'}`}>
           {m.catsNow && <CategoryDonut cats={m.catsNow} total={Number(m.cur.expenses)} />}
         </section>
         <section className="dark side">
@@ -48,7 +48,7 @@ export default function Home({ user }) {
           <b className="ellipsis" style={{ display: 'block' }}>{hh.data ? `Comun · ${hh.data.name}` : 'Stai cu cineva?'}</b>
           <span className="small muted">{hh.data ? `Ce ați cheltuit împreună pe casă · ${hh.data.members.map((x) => x.display_name).join(', ')}` : 'Faceți o casă comună și vedeți împreună cheltuielile de supermarket și casă'}</span>
         </span>
-        <b style={{ color: 'var(--blue-ink)', fontSize: 20 }}>›</b>
+        <b style={{ color: 'var(--blue-ink)', fontSize: '1.25rem' }}>›</b>
       </Link>
 
       {m.goals && (

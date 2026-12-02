@@ -16,7 +16,7 @@ export function CategoryDonut({ cats, total, size = 210, compact = false }) {
         {cats.map((c) => {
           const col = catColors(c.category);
           return compact ? (
-            <div key={c.category} className="legend" style={{ fontSize: 13 }}>
+            <div key={c.category} className="legend" style={{ fontSize: '0.8125rem' }}>
               <span className="dot" style={{ background: col.ring }} />
               <span className="ellipsis" style={{ flex: '1 1 auto' }}>{c.category}</span><b className="nowrap">{num(c.total)}</b>
             </div>
@@ -25,7 +25,7 @@ export function CategoryDonut({ cats, total, size = 210, compact = false }) {
               <div className="cico" style={{ background: col.bg, color: col.fg, borderBottom: `3px solid ${col.ring}` }}>{c.category[0]}</div>
               <div style={{ minWidth: 0 }}>
                 <div className="small muted ellipsis">{c.category}</div>
-                <div style={{ fontSize: 16, fontWeight: 700 }}>{num(c.total)} <span className="small muted" style={{ fontWeight: 500 }}>{pct(c.total, total)}%</span></div>
+                <div style={{ fontSize: '1rem', fontWeight: 700 }}>{num(c.total)} <span className="small muted" style={{ fontWeight: 500 }}>{pct(c.total, total)}%</span></div>
               </div>
             </div>
           );
@@ -53,7 +53,7 @@ export function GoalMini({ g, i, p }) {
     <div className="card" style={{ padding: 20, display: 'flex', alignItems: 'center', gap: 16 }}>
       <Ring value={v} color={goalColor(i)} />
       <div style={{ minWidth: 0 }}>
-        <div className="ellipsis" style={{ fontSize: 16, fontWeight: 700 }}>{g.name}</div>
+        <div className="ellipsis" style={{ fontSize: '1rem', fontWeight: 700 }}>{g.name}</div>
         <div className="small muted">{num(g.saved)} din {lei(g.target_amount)}</div>
         <div className="small" style={{ fontWeight: 700, color: p?.status === 'nu_incape' ? 'var(--warn-ink)' : 'var(--blue-ink)', marginTop: 4 }}>
           {p?.status === 'nu_incape' ? `Realist: ${p.realistic}` : p?.needed ? `${num(p.needed)} lei/lună` : p?.status === 'atins' ? 'Strâns!' : ''}

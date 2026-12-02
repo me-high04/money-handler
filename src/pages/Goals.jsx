@@ -44,11 +44,11 @@ function GoalCard({ g, i, p, onChanged }) {
       <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
         <Ring value={v} color={goalColor(i)} size={80} />
         <div style={{ minWidth: 0 }}>
-          <div style={{ fontSize: 18, fontWeight: 700 }}>{g.name}</div>
+          <div style={{ fontSize: '1.125rem', fontWeight: 700 }}>{g.name}</div>
           <div className="small muted">{num(saved)} din {lei(g.target_amount)}</div>
         </div>
       </div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8, fontSize: 13 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8, fontSize: '0.8125rem' }}>
         <div style={{ background: 'var(--bg)', borderRadius: 12, padding: '8px 12px' }}><div className="muted">Termen</div><b>{g.deadline ? monthName(g.deadline) : 'fără'}</b></div>
         <div style={{ background: 'var(--bg)', borderRadius: 12, padding: '8px 12px' }}><div className="muted">Pe lună</div><b>{p?.needed ? lei(p.needed) : p?.allocated ? lei(p.allocated) : '—'}</b></div>
       </div>
@@ -103,11 +103,11 @@ export default function Goals() {
     <>
       <TopBar title="Obiective" />
       {m.error && <div className="err">{m.error}</div>}
-      <section className="dark" style={{ gap: 14 }}>
+      <section className="dark" style={{ gap: 14, minHeight: '10rem' }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-end', gap: 12 }}>
           <div>
             <div className="eyebrow">BANI LIBERI PE LUNĂ</div>
-            <div style={{ fontSize: 40, fontWeight: 700, lineHeight: 1.1 }}>{m.free == null ? '—' : leiR(m.free)}</div>
+            <div style={{ fontSize: '2.5rem', fontWeight: 700, lineHeight: 1.1 }}>{m.free == null ? '—' : leiR(m.free)}</div>
             <div className="body small">{m.free == null ? 'Am nevoie de cel puțin o lună încheiată de date ca să calculez.' : 'media ultimelor 3 luni: venituri − cheltuieli (fără economii)'}</div>
           </div>
           {allocs.length > 0 && <div className="body small desktop-only" style={{ textAlign: 'right' }}>Așa îi împart între obiective,<br />după termen și prioritate:</div>}
@@ -117,7 +117,7 @@ export default function Goals() {
             <div style={{ display: 'flex', height: 18, borderRadius: 9, overflow: 'hidden', gap: 3, background: '#2C3360' }}>
               {allocs.map((x) => <div key={x.g.id} style={{ width: `${(x.a / Math.max(m.free, totalAlloc)) * 100}%`, background: goalColor(x.i) }} />)}
             </div>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, fontSize: 14 }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, fontSize: '0.875rem' }}>
               {allocs.map((x) => <span key={x.g.id} className="legend"><span className="dot" style={{ background: goalColor(x.i) }} />{x.g.name} {num(x.a)}</span>)}
             </div>
           </>
@@ -125,7 +125,7 @@ export default function Goals() {
       </section>
 
       {m.goals && goals.length === 0 && <div className="card empty">Niciun obiectiv încă. Pentru ce strângi?</div>}
-      <section className="grid3" style={{ alignItems: 'start' }}>
+      <section className={`grid3 ${m.goals ? '' : 'reserve'}`} style={{ alignItems: 'start' }}>
         {goals.map((g, i) => <GoalCard key={g.id} g={g} i={i} p={m.plan?.[g.id]} onChanged={refresh} />)}
       </section>
 
@@ -135,7 +135,7 @@ export default function Goals() {
         <label className="lbl" style={{ flex: '2 1 220px' }}>Obiectiv nou<input className="input" placeholder="ex. Interfață audio" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
         <label className="lbl" style={{ flex: '1 1 120px' }}>Cât costă (lei)<input className="input" inputMode="decimal" placeholder="2.000" value={form.target} onChange={(e) => setForm({ ...form, target: e.target.value })} /></label>
         <label className="lbl" style={{ flex: '1 1 150px' }}>Până când (opțional)<input className="input" type="month" value={form.deadline} onChange={(e) => setForm({ ...form, deadline: e.target.value })} /></label>
-        <button className="btn" style={{ height: 46 }}>Adaugă</button>
+        <button className="btn" style={{ minHeight: '2.875rem' }}>Adaugă</button>
         {msg && <div className="err" style={{ flexBasis: '100%' }}>{msg}</div>}
       </form>
     </>

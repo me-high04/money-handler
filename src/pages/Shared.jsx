@@ -31,7 +31,7 @@ function Setup({ email, onDone }) {
     <>
       <section className="card stack">
         <h2>Cheltuieli comune pentru casă</h2>
-        <div className="muted" style={{ fontSize: 15, lineHeight: 1.5 }}>
+        <div className="muted" style={{ fontSize: '0.9375rem', lineHeight: 1.5 }}>
           Dacă stai cu cineva, vedeți împreună cât ați cheltuit pe <b style={{ color: 'var(--ink)' }}>Supermarket</b> și <b style={{ color: 'var(--ink)' }}>Casă & curățenie</b>.
           Fiecare își trece cheltuielile în contul lui, ca până acum. Restul (cafea, ieșiri, abonamente) rămâne personal și nu-l vede nimeni.
         </div>
@@ -70,7 +70,7 @@ export default function Shared({ user }) {
     [hh.data?.id, month, shared.join(',')]
   );
 
-  if (hh.loading && !hh.data) return (<><TopBar title="Comun" /><div className="empty">Se încarcă…</div></>);
+  if (hh.loading && !hh.data) return (<><TopBar title="Comun" hello="Se încarcă…" /><div className="reserve" /></>);
   if (hh.error) return (<><TopBar title="Comun" /><div className="err">{hh.error}</div></>);
   if (!hh.data) return (<><TopBar title="Comun" /><Setup email={user.email} onDone={refresh} /></>);
 
@@ -95,20 +95,20 @@ export default function Shared({ user }) {
 
   return (
     <>
-      <TopBar title={h.name} hello="Comun · ce ați cheltuit împreună pe casă" />
+      <TopBar title="Comun" hello={`${h.name} · ce ați cheltuit împreună pe casă`} />
       <MonthSwitch month={month} setMonth={setMonth} />
 
       <div className="row">
         <section className="hero side">
           <div className="label">Cheltuit împreună pe casă</div>
           <div className="big">{leiR(total)}</div>
-          <div className="label">{diffPct == null ? ' ' : `${diffPct > 0 ? '+' : diffPct < 0 ? '−' : ''}${Math.abs(diffPct)}% față de luna trecută (${leiR(prevTotal)})`}</div>
+          <div className="label" style={{ minHeight: '2.6em' }}>{diffPct == null ? ' ' : `${diffPct > 0 ? '+' : diffPct < 0 ? '−' : ''}${Math.abs(diffPct)}% față de luna trecută (${leiR(prevTotal)})`}</div>
         </section>
         <section className="card grow stack">
           <h2>Cine cât a cheltuit</h2>
           {byPerson.map((p) => (
             <div key={p.user_id}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, fontSize: 15 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, fontSize: '0.9375rem' }}>
                 <span className="ellipsis"><b>{p.display_name}</b>{p.user_id === user.id ? ' (tu)' : ''}</span>
                 <span className="nowrap"><b>{lei(p.total)}</b> <span className="small muted">{pct(p.total, total)}%</span></span>
               </div>
@@ -120,9 +120,9 @@ export default function Shared({ user }) {
               const cat = categories.find((x) => x.id === c.id);
               const parent = categories.find((x) => x.id === cat?.parent_id);
               return (
-                <span key={c.id} className="legend small">
+                <span key={c.id} className="legend small" style={{ flexWrap: 'wrap', columnGap: '0.375rem' }}>
                   <span className="dot" style={{ background: catColors(parent?.name || cat?.name).ring }} />
-                  {cat?.name} <b className="nowrap" style={{ color: 'var(--ink)' }}>{lei(c.total)}</b>
+                  <span>{cat?.name}</span> <b className="nowrap" style={{ color: 'var(--ink)' }}>{lei(c.total)}</b>
                 </span>
               );
             })}
@@ -130,7 +130,7 @@ export default function Shared({ user }) {
         </section>
       </div>
 
-      <section className="card">
+      <section className={`card ${tx.data ? '' : 'reserve'}`}>
         <h2 style={{ marginBottom: 6 }}>Cheltuieli comune</h2>
         {tx.data && rows.length === 0 && <div className="empty">Nimic luna asta încă. Tot ce treceți la Supermarket sau Casă & curățenie apare aici.</div>}
         {rows.map((t) => (
@@ -148,7 +148,7 @@ export default function Shared({ user }) {
       <section className="card" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 14 }}>
         <div style={{ minWidth: 0 }}>
           <div className="small muted">Cod de invitație · îl dai celui cu care stai, el îl scrie la „Comun → Am primit un cod”</div>
-          <div style={{ fontSize: 28, fontWeight: 700, letterSpacing: 6 }}>{h.code}</div>
+          <div style={{ fontSize: '1.75rem', fontWeight: 700, letterSpacing: 6 }}>{h.code}</div>
           <div className="small muted">{h.members.map((m) => m.display_name).join(', ')}</div>
         </div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>

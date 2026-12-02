@@ -25,7 +25,7 @@ export default function Login() {
     <main className="shell" style={{ maxWidth: 440, minHeight: '100vh', justifyContent: 'center' }}>
       <div className="hero" style={{ gap: 8 }}>
         <div className="label">Money Handler</div>
-        <div style={{ fontSize: 30, fontWeight: 700, lineHeight: 1.2 }}>Banii tăi, pe înțelesul tău.</div>
+        <div style={{ fontSize: '1.875rem', fontWeight: 700, lineHeight: 1.2 }}>Banii tăi, pe înțelesul tău.</div>
       </div>
       <form className="card stack" onSubmit={submit}>
         <h2>{mode === 'in' ? 'Intră în cont' : 'Cont nou'}</h2>

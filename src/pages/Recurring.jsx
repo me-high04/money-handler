@@ -93,31 +93,33 @@ export default function Recurring() {
       <div className="row" style={{ alignItems: 'flex-start' }}>
         <div className="grow stack" style={{ gap: 24 }}>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 16 }}>
-            <div className="hero" style={{ padding: 22, gap: 2 }}><div className="label">Fixe / lună</div><div className="money" style={{ fontSize: 'clamp(18px, 5.5vw, 30px)', fontWeight: 700 }}>{leiR(fixedOut)}</div></div>
-            <div className="stat" style={{ padding: 22 }}><div className="label">Venit fix / lună</div><b style={{ color: 'var(--green)', fontSize: 'clamp(18px, 5.5vw, 30px)' }}>{leiR(fixedIn)}</b></div>
+            <div className="hero" style={{ padding: 22, gap: 2 }}><div className="label">Fixe / lună</div><div className="money" style={{ fontSize: 'clamp(1.125rem, 5.5vw + 0.25rem, 1.875rem)', fontWeight: 700 }}>{leiR(fixedOut)}</div></div>
+            <div className="stat" style={{ padding: 22 }}><div className="label">Venit fix / lună</div><b style={{ color: 'var(--green)', fontSize: 'clamp(1.125rem, 5.5vw + 0.25rem, 1.875rem)' }}>{leiR(fixedIn)}</b></div>
           </div>
-          <section className="card" style={{ padding: '8px 28px' }}>
+          <section className={`card ${data ? '' : 'reserve'}`} style={{ padding: '0.5rem 1.75rem' }}>
             {data && rules.length === 0 && <div className="empty">Nicio recurentă încă. Adaugă chiria, abonamentele, salariul.</div>}
             {rules.map((r) => {
               const tc = top(r.category_id);
               const col = tc ? catColors(tc.name, tc.kind) : { bg: 'var(--bg)', fg: 'var(--ink)' };
               return (
-                <div key={r.id} style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '14px 0', borderBottom: '1px solid var(--line)', opacity: r.active ? 1 : 0.5 }}>
-                  <div style={{ width: 52, flex: '0 0 auto', textAlign: 'center', background: 'var(--bg)', borderRadius: 14, padding: '6px 0' }}>
-                    <div style={{ fontSize: 11, color: 'var(--muted)' }}>ZIUA</div><b style={{ fontSize: 18 }}>{r.day_of_month}</b>
+                <div key={r.id} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.5rem 0.875rem', padding: '0.875rem 0', borderBottom: '1px solid var(--line)', opacity: r.active ? 1 : 0.5 }}>
+                  <div style={{ width: '3.25rem', flex: '0 0 auto', textAlign: 'center', background: 'var(--bg)', borderRadius: 14, padding: '6px 0' }}>
+                    <div style={{ fontSize: '0.6875rem', color: 'var(--muted)' }}>ZIUA</div><b style={{ fontSize: '1.125rem' }}>{r.day_of_month}</b>
                   </div>
                   <div className="cico desktop-only" style={{ background: col.bg, color: col.fg }}>{tc ? tc.name[0] : '?'}</div>
-                  <div style={{ flex: '1 1 auto', minWidth: 0 }}>
-                    <div className="ellipsis" style={{ fontSize: 15, fontWeight: 700 }}>{r.name}</div>
+                  <div style={{ flex: '1 1 9rem', minWidth: 0 }}>
+                    <div className="ellipsis" style={{ fontSize: '0.9375rem', fontWeight: 700 }}>{r.name}</div>
                     <div className="small muted ellipsis">{label(r.category_id)}{r.active ? ` · următoarea: ${nextDate(r.day_of_month)}` : ' · oprită'}</div>
-                    <b className="mobile-only nowrap" style={{ display: 'block', fontSize: 'clamp(12px, 3.6vw, 14px)', marginTop: 2, color: r.type === 'income' ? 'var(--green)' : 'var(--ink)' }}>{r.type === 'income' ? '+' : '−'}{lei(r.amount)}</b>
+                    <b className="mobile-only money" style={{ display: 'block', fontSize: 'clamp(0.75rem, 3.6vw + 0.25rem, 0.875rem)', marginTop: 2, color: r.type === 'income' ? 'var(--green)' : 'var(--ink)' }}>{r.type === 'income' ? '+' : '−'}{lei(r.amount)}</b>
                   </div>
-                  <b className="desktop-only nowrap" style={{ fontSize: 16, color: r.type === 'income' ? 'var(--green)' : 'var(--ink)' }}>{r.type === 'income' ? '+' : '−'}{lei(r.amount)}</b>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, color: 'var(--muted)' }}>
-                    <input type="checkbox" checked={r.active} onChange={() => toggle(r)} style={{ width: 20, height: 20, accentColor: '#3B5BDB' }} />
+                  <b className="desktop-only nowrap" style={{ fontSize: '1rem', color: r.type === 'income' ? 'var(--green)' : 'var(--ink)' }}>{r.type === 'income' ? '+' : '−'}{lei(r.amount)}</b>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginLeft: 'auto' }}>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.8125rem', color: 'var(--muted)', minHeight: '2.75rem' }}>
+                    <input type="checkbox" checked={r.active} onChange={() => toggle(r)} style={{ width: '1.25rem', height: '1.25rem', accentColor: '#3B5BDB' }} />
                     <span className="desktop-only">Activ</span>
                   </label>
-                  <button type="button" className="iconbtn" aria-label={`Șterge ${r.name}`} style={{ background: 'var(--bg)', width: 36, height: 36, fontSize: 16 }} onClick={() => remove(r)}>×</button>
+                  <button type="button" className="iconbtn" aria-label={`Șterge ${r.name}`} style={{ background: 'var(--bg)', width: '2.75rem', height: '2.75rem', fontSize: '1rem' }} onClick={() => remove(r)}>×</button>
+                  </div>
                 </div>
               );
             })}

@@ -65,28 +65,28 @@ export default function Transactions() {
       <TopBar title="Tranzacții" />
       <Link to="/recurente" className="card mobile-only" style={{ padding: '14px 18px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
         <span><b>Recurente</b><span className="small muted" style={{ display: 'block' }}>Chirie, abonamente, salariu — se trec singure</span></span>
-        <b style={{ color: 'var(--blue-ink)', fontSize: 20 }}>›</b>
+        <b style={{ color: 'var(--blue-ink)', fontSize: '1.25rem' }}>›</b>
       </Link>
-      {unknown.length > 0 && (
-        <button type="button" className="mobile-only tip warn" style={{ border: 0, textAlign: 'left' }}
-          onClick={() => { setOpen(unknown[0].id); setFixing(unknown[0]); }}>
-          <b>„{unknown[0].note || unknown[0].raw_text}”</b> n-a fost recunoscut. Alege categoria ›
-        </button>
-      )}
       <div className="desktop-only"><QuickAdd title="Adaugă" showFrequent={false} /></div>
       {error && <div className="err">{error}</div>}
       <div className="row" style={{ alignItems: 'flex-start' }}>
-        <section className="card grow stack">
+        <section className={`card grow stack ${data ? '' : 'reserve'}`}>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', justifyContent: 'space-between' }}>
             <MonthSwitch month={month} setMonth={setMonth} />
             <input aria-label="Caută" type="search" className="input" placeholder="Caută…" style={{ maxWidth: 220, borderRadius: 999 }} value={q} onChange={(e) => setQ(e.target.value)} />
           </div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
             {FILTERS.map(([k, l]) => (
-              <button key={k} type="button" className={`chip ${filter === k ? 'on' : ''}`} style={{ height: 40 }} onClick={() => setFilter(k)}>{l}</button>
+              <button key={k} type="button" className={`chip ${filter === k ? 'on' : ''}`} style={{ minHeight: '2.5rem' }} onClick={() => setFilter(k)}>{l}</button>
             ))}
           </div>
 
+            {unknown.length > 0 && (
+        <button type="button" className="mobile-only tip warn" style={{ border: 0, textAlign: 'left' }}
+          onClick={() => { setOpen(unknown[0].id); setFixing(unknown[0]); }}>
+          <b>„{unknown[0].note || unknown[0].raw_text}”</b> n-a fost recunoscut. Alege categoria ›
+        </button>
+      )}
           {data && days.length === 0 && <div className="empty">Nicio tranzacție aici încă.</div>}
           {days.map(([day, items]) => {
             const net = items.reduce((a, t) => a + (t.type === 'income' ? 1 : -1) * Number(t.amount), 0);
@@ -139,13 +139,13 @@ export default function Transactions() {
         <aside className="side stack desktop-only" style={{ gap: 24 }}>
           <section className="hero" style={{ gap: 4, padding: 24 }}>
             <div className="label">Cheltuit în lună</div>
-            <div className="money" style={{ fontSize: 'clamp(24px, 3vw, 36px)', fontWeight: 700 }}>−{lei(spent)}</div>
+            <div className="money" style={{ fontSize: 'clamp(1.5rem, 3vw + 0.25rem, 2.25rem)', fontWeight: 700 }}>−{lei(spent)}</div>
             <div className="label">{all.filter((t) => t.type === 'expense').length} cheltuieli · {all.filter((t) => t.type === 'income').length} venituri</div>
           </section>
           {unknown.length > 0 && (
             <section className="card stack">
-              <h2 style={{ fontSize: 16 }}>De verificat</h2>
-              <div className="muted" style={{ fontSize: 14 }}>
+              <h2 style={{ fontSize: '1rem' }}>De verificat</h2>
+              <div className="muted" style={{ fontSize: '0.875rem' }}>
                 <b style={{ color: 'var(--ink)' }}>„{unknown[0].note || unknown[0].raw_text}”</b> n-a fost recunoscut. Unde îl pun?
               </div>
               <CategoryPicker kind={unknown[0].type} onPick={(c) => setCategory(unknown[0], c)} />

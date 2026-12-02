@@ -19,7 +19,7 @@ export function TopBar({ title, hello, left }) {
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
         {left}
         <div>
-          {hello && <div className="hello">{hello}</div>}
+          <div className="hello">{hello || '\u00a0'}</div>
           <h1>{title}</h1>
         </div>
       </div>

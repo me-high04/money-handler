@@ -7,6 +7,7 @@ export const normalize = (s) =>
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')
     .replace(/[^\p{L}\p{N}+.,\s-]/gu, ' ')
+    .replace(/(\p{L})-(?=\p{L})/gu, '$1 ') // „mi-a”, „i-am” → „mi a”, „i am”
     .replace(/\s+/g, ' ')
     .trim();
 
@@ -85,7 +86,9 @@ export function parseEntry(input, { categories = [], rules = [] } = {}) {
       candidates.push(...inc);
     }
     // cuvânt mai lung = mai specific; la egalitate subcategoria bate categoria
-    candidates.sort((a, b) => b.k.length - a.k.length || (b.c.parent_id ? 1 : 0) - (a.c.parent_id ? 1 : 0));
+    // la egalitate: fără „+” câștigă cheltuiala (ex. „100 datorie” = Datorii trimise), apoi subcategoria
+    const kindRank = (c) => (c.kind === 'expense' ? 1 : 0);
+    candidates.sort((a, b) => b.k.length - a.k.length || kindRank(b.c) - kindRank(a.c) || (b.c.parent_id ? 1 : 0) - (a.c.parent_id ? 1 : 0));
     if (candidates[0]) {
       category = candidates[0].c;
       matched = candidates[0].k;

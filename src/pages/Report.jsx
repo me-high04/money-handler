@@ -31,17 +31,17 @@ export default function Report() {
           <div className="sub" style={{ fontWeight: 700, color: diffPct == null ? undefined : diffPct <= 0 ? 'var(--green)' : 'var(--warn-ink)' }}>{diffPct == null ? ' ' : `${diffPct > 0 ? '+' : diffPct < 0 ? '−' : ''}${Math.abs(diffPct)}% față de luna trecută`}</div></div>
         <div className="stat"><div className="label">Pus deoparte</div><b style={{ color: '#5F3DC4' }}>{lei(saved)}</b>
           <div className="sub">{income ? `${pct(saved, income)}% din venit` : ' '}</div></div>
-        <div className="hero" style={{ padding: 20, gap: 2, borderRadius: 22 }}><div className="label" style={{ fontSize: 13 }}>Rămas</div><b className="money" style={{ fontSize: 'clamp(18px, 5vw, 26px)' }}>{lei(cur.balance)}</b>
-          <div className="label" style={{ fontSize: 13 }}>{best && best.month === month && Number(cur.balance) > 0 ? 'cea mai bună lună din 6' : ' '}</div></div>
+        <div className="hero" style={{ padding: 20, gap: 2, borderRadius: 22 }}><div className="label" style={{ fontSize: '0.8125rem' }}>Rămas</div><b className="money" style={{ fontSize: 'clamp(1.125rem, 5vw + 0.25rem, 1.625rem)' }}>{lei(cur.balance)}</b>
+          <div className="label" style={{ fontSize: '0.8125rem' }}>{best && best.month === month && Number(cur.balance) > 0 ? 'cea mai bună lună din 6' : ' '}</div></div>
       </section>
 
       <div className="row">
         <section className="card grow stack">
           <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 12 }}>
             <h2>Încasat vs cheltuit · ultimele 6 luni</h2>
-            <div style={{ display: 'flex', gap: 16 }} className="small muted">
-              <span className="legend" style={{ fontSize: 13 }}><span className="dot" style={{ background: '#B2F2BB', borderRadius: 3 }} />Încasat</span>
-              <span className="legend" style={{ fontSize: 13 }}><span className="dot" style={{ background: '#3B5BDB', borderRadius: 3 }} />Cheltuit</span>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.25rem 1rem' }} className="small muted">
+              <span className="legend" style={{ fontSize: '0.8125rem' }}><span className="dot" style={{ background: '#B2F2BB', borderRadius: 3 }} />Încasat</span>
+              <span className="legend" style={{ fontSize: '0.8125rem' }}><span className="dot" style={{ background: '#3B5BDB', borderRadius: 3 }} />Cheltuit</span>
             </div>
           </div>
           <div role="img" aria-label="Grafic încasat vs cheltuit pe 6 luni"
@@ -74,7 +74,7 @@ export default function Report() {
       <section className="card" style={{ display: 'flex', flexWrap: 'wrap', gap: 32, alignItems: 'center' }}>
         <div style={{ flex: '0 1 auto' }}><CategoryDonut cats={catsNow} total={spent} size={180} compact /></div>
         <div style={{ flex: '1 1 420px', minWidth: 0 }}>
-          <div className="table-row small muted" style={{ fontSize: 13 }}><span>Categorie</span><span>{monthShort(month)}</span><span className="hide-sm">Luna trecută</span><span>Diferență</span></div>
+          <div className="table-row small muted" style={{ fontSize: '0.8125rem' }}><span>Categorie</span><span>{monthShort(month)}</span><span className="hide-sm">Luna trecută</span><span>Diferență</span></div>
           {rows.length === 0 && <div className="empty">Nimic de comparat încă.</div>}
           {rows.map((r) => (
             <div key={r.category}>

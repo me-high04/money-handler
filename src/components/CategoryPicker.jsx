@@ -13,7 +13,7 @@ export default function CategoryPicker({ kind = 'expense', onPick, onSkip }) {
     const col = catColors(parent ? parent.name : c.name, kind);
     return (
       <button key={c.id + (extra || '')} type="button" className="chip" onClick={onClick}
-        style={{ background: col.bg, color: col.fg, height: 40 }}>
+        style={{ background: col.bg, color: col.fg, minHeight: '2.5rem' }}>
         {extra || c.name}
       </button>
     );

@@ -110,7 +110,7 @@ export default function Receipt() {
       {!bon && (
         <section className="card stack">
           <input ref={fileRef} type="file" accept="application/pdf,.pdf,image/png,image/jpeg,image/webp" onChange={onFile} style={{ display: 'none' }} />
-          <button type="button" className="dashed" style={{ height: 120, fontSize: 17 }} disabled={busy} onClick={() => fileRef.current?.click()}>
+          <button type="button" className="dashed" style={{ minHeight: '7.5rem', fontSize: '1.0625rem' }} disabled={busy} onClick={() => fileRef.current?.click()}>
             {busy ? `Citesc bonul…${progress != null ? ` ${progress}%` : ''}` : '+ Încarcă bonul (PDF sau imagine)'}
           </button>
           <div className="small muted">Bonul rămâne la tine în telefon: îl citesc direct aici, nu-l trimit nicăieri. În aplicație se salvează doar sumele pe categorii.</div>
@@ -118,7 +118,7 @@ export default function Receipt() {
           {pasting && (
             <div className="stack" style={{ gap: 8 }}>
               <label className="lbl">Lipește textul bonului
-                <textarea className="input" style={{ height: 180, padding: 12, borderRadius: 14, fontFamily: 'ui-monospace, monospace', fontSize: 13 }} value={pasted} onChange={(e) => setPasted(e.target.value)} />
+                <textarea className="input" style={{ fontFamily: 'ui-monospace, monospace', fontSize: '1rem' }} value={pasted} onChange={(e) => setPasted(e.target.value)} />
               </label>
               <button type="button" className="btn blue sm" disabled={!pasted.trim()} onClick={() => load(parseReceipt(pasted.split('\n')))}>Citește</button>
             </div>
@@ -144,13 +144,13 @@ export default function Receipt() {
                   <div key={i} style={{ borderBottom: '1px solid var(--line)', padding: '10px 0' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                       <div style={{ flex: '1 1 auto', minWidth: 0 }}>
-                        <div className="ellipsis" style={{ fontWeight: 700, fontSize: 14 }}>{cap(it.name)}{it.qty !== 1 ? (Number.isInteger(it.qty) ? ` · ${it.qty} buc` : ` · ${String(it.qty).replace('.', ',')} kg`) : ''}</div>
-                        <button type="button" className="chip" style={{ height: 30, marginTop: 4, background: col.bg, color: col.fg, maxWidth: '100%' }} onClick={() => setPicking(picking === i ? null : i)}>
+                        <div className="ellipsis" style={{ fontWeight: 700, fontSize: '0.875rem' }}>{cap(it.name)}{it.qty !== 1 ? (Number.isInteger(it.qty) ? ` · ${it.qty} buc` : ` · ${String(it.qty).replace('.', ',')} kg`) : ''}</div>
+                        <button type="button" className="chip" style={{ minHeight: '1.875rem', marginTop: 4, background: col.bg, color: col.fg, maxWidth: '100%' }} onClick={() => setPicking(picking === i ? null : i)}>
                           <span className="ellipsis" style={{ display: 'block' }}>{label(it.categoryId)} ▾</span>
                         </button>
                       </div>
                       <b className="nowrap">{lei(it.price)}</b>
-                      <button type="button" className="iconbtn" aria-label={`Scoate ${it.name}`} style={{ background: 'var(--bg)', width: 32, height: 32, fontSize: 15 }} onClick={() => removeItem(i)}>×</button>
+                      <button type="button" className="iconbtn" aria-label={`Scoate ${it.name}`} style={{ background: 'var(--bg)', width: '2rem', minHeight: '2rem', fontSize: '0.9375rem' }} onClick={() => removeItem(i)}>×</button>
                     </div>
                     {picking === i && (
                       <div style={{ paddingTop: 10 }}>
@@ -166,7 +166,7 @@ export default function Receipt() {
           <aside className="side stack" style={{ gap: 16 }}>
             <section className="hero" style={{ gap: 6, padding: 24 }}>
               <div className="label">Total produse</div>
-              <div className="money" style={{ fontSize: 34, fontWeight: 700 }}>{lei(sum)}</div>
+              <div className="money" style={{ fontSize: '2.125rem', fontWeight: 700 }}>{lei(sum)}</div>
               {bon.total != null && <div className="label">Pe bon: {lei(bon.total)}</div>}
             </section>
             {bon.total != null && Math.abs(diff) >= 0.05 && (
@@ -177,7 +177,7 @@ export default function Receipt() {
               </div>
             )}
             <section className="card stack" style={{ gap: 10 }}>
-              <h2 style={{ fontSize: 16 }}>Se salvează așa</h2>
+              <h2 style={{ fontSize: '1rem' }}>Se salvează așa</h2>
               {groups.map((g) => {
                 const tc = top(g.categoryId);
                 const col = tc ? catColors(tc.name, tc.kind) : { ring: '#F08C00' };

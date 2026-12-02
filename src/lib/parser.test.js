@@ -88,6 +88,30 @@ describe('mâncare pe subcategorii', () => {
   });
 });
 
+describe('bonus bani și datorii', () => {
+  const c2 = [
+    { id: 'bonus', name: 'Bonus bani', kind: 'income', parent_id: null, keywords: ['bonus bani', 'bani primiti'] },
+    { id: 'bjob', name: 'Bonus job', kind: 'income', parent_id: 'bonus', keywords: ['bonus', 'bonus job', 'prima'] },
+    { id: 'brude', name: 'Bonus rude', kind: 'income', parent_id: 'bonus', keywords: ['de la mama', 'bunica', 'parinti', 'primit'] },
+    { id: 'extra', name: 'Extra job', kind: 'income', parent_id: 'bonus', keywords: ['extra', 'extra job', 'ture extra'] },
+    { id: 'dprim', name: 'Datorii primite', kind: 'income', parent_id: 'bonus', keywords: ['primit inapoi', 'mi a dat inapoi', 'returnat', 'datorie', 'datorii'] },
+    { id: 'dtrim', name: 'Datorii trimise', kind: 'expense', parent_id: null, keywords: ['imprumut', 'imprumutat', 'dat inapoi', 'inapoiat', 'datorie', 'datorii'] }
+  ];
+  const p = (t) => parseEntry(t, { categories: c2 });
+  it('venituri: bonus job, rude, extra', () => {
+    expect(p('500 bonus')).toMatchObject({ type: 'income', categoryId: 'bjob' });
+    expect(p('200 de la mama')).toMatchObject({ type: 'income', categoryId: 'brude' });
+    expect(p('300 ture extra')).toMatchObject({ type: 'income', categoryId: 'extra' });
+  });
+  it('datorii: cu + e primită, fără + e trimisă', () => {
+    expect(p('+100 datorie Andrei')).toMatchObject({ type: 'income', categoryId: 'dprim' });
+    expect(p('100 mi-a dat inapoi Andrei')).toMatchObject({ type: 'income', categoryId: 'dprim' });
+    expect(p('100 datorie Andrei')).toMatchObject({ type: 'expense', categoryId: 'dtrim' });
+    expect(p('150 imprumut lui Vlad')).toMatchObject({ type: 'expense', categoryId: 'dtrim' });
+    expect(p('80 dat inapoi lui Vlad')).toMatchObject({ type: 'expense', categoryId: 'dtrim' });
+  });
+});
+
 describe('recommendations', () => {
   const now = new Date(2026, 11, 1); // 1 dec 2026
   it('free monthly averages last 3 closed months without savings', () => {

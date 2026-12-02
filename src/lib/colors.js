@@ -10,6 +10,7 @@ const MAP = {
   'Personal': { ring: '#BE4BDB', bg: '#F3D9FA', fg: '#862E9C' },
   'Cadouri': { ring: '#FAB005', bg: '#FFF3BF', fg: '#7A5A00' },
   'Animale': { ring: '#A9744F', bg: '#F3E6DA', fg: '#6B4226' },
+  'Datorii trimise': { ring: '#5C677D', bg: '#E9ECF2', fg: '#3B4558' },
   'Donații': { ring: '#0CA678', bg: '#C3FAE8', fg: '#087F5B' },
   'Altele': { ring: '#868E96', bg: '#E9ECEF', fg: '#495057' }
 };
