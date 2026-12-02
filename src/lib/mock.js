@@ -7,10 +7,11 @@ const categories = [
   C('loc', 'Locuință'), C('chirie', 'Chirie', 'expense', 'loc', ['chirie']), C('util', 'Utilități', 'expense', 'loc', ['curent', 'gaz']),
   C('inet', 'Internet & telefon', 'expense', 'loc', ['digi', 'internet']),
   C('man', 'Mâncare'), C('sup', 'Supermarket', 'expense', 'man', ['lidl', 'kaufland']), C('caf', 'Cafea', 'expense', 'man', ['cafea']),
-  C('liv', 'Livrări', 'expense', 'man', ['glovo', 'bolt food']), C('rest', 'Restaurant', 'expense', 'man', ['pizza']),
+  C('liv', 'Livrări', 'expense', 'man', ['glovo', 'bolt food']), C('rest', 'Mâncat în oraș', 'expense', 'man', ['pizza', 'kfc']),
+  C('pat', 'Patiserie', 'expense', 'man', ['covrig', 'patiserie']),
   C('tr', 'Transport'), C('taxi', 'Taxi', 'expense', 'tr', ['bolt', 'uber']), C('pub', 'Transport public', 'expense', 'tr', ['metrou']),
   C('abo', 'Abonamente'), C('str', 'Streaming', 'expense', 'abo', ['netflix', 'spotify']),
-  C('dis', 'Distracție'), C('hob', 'Hobby', 'expense', 'dis', ['corzi']), C('ies', 'Ieșiri', 'expense', 'dis', ['bere']),
+  C('dis', 'Distracție'), C('hob', 'Hobby', 'expense', 'dis', ['corzi']), C('ies', 'Ieșiri în oraș', 'expense', 'dis', ['bere', 'bar']),
   C('san', 'Sănătate'), C('far', 'Farmacie', 'expense', 'san', ['farmacie']),
   C('alt', 'Altele'), C('eco', 'Economii / Obiective', 'expense', null, ['economii'], true),
   C('sal', 'Salariu', 'income', null, ['salariu']), C('free', 'Freelance', 'income', null, ['factura'])
@@ -26,6 +27,9 @@ let transactions = [
   T('expense', 45, 'caf', 'Cafea', day(1)),
   T('expense', 186.4, 'sup', 'Lidl', day(1)),
   T('expense', 32, 'taxi', 'Bolt', day(1)),
+  T('expense', 12, 'pat', 'Covrigi', day(1)),
+  T('expense', 48, 'rest', 'KFC', day(1)),
+  T('expense', 22, 'caf', 'Cafea', day(1)),
   T('expense', 80, null, 'Piese bicicletă pentru tura de weekend din Văcărești', day(1)),
   T('expense', 2349.99, 'hob', 'Interfață audio Universal Audio Volt 476P cu preamp', day(1)),
   T('expense', 59, 'str', 'Netflix Premium 4K Ultra HD familie', day(1), { source: 'recurring' }),
@@ -74,9 +78,13 @@ export const mockApi = {
     for (const month of months) {
       const ts = transactions.filter((t) => t.occurred_on.startsWith(month.slice(0, 7)) && !t.paid_from_goal);
       const acc = new Map();
-      for (const t of ts) { const k = `${t.type}|${top(t.category_id)?.name || 'Necategorizat'}`; acc.set(k, (acc.get(k) || 0) + t.amount); }
-      if (month !== m0) acc.set('expense|Mâncare', 695), acc.set('expense|Distracție', 420), acc.set('expense|Locuință', 1650);
-      for (const [k, total] of acc) { const [type, category] = k.split('|'); out.push({ month, type, category, total }); }
+      for (const t of ts) {
+        const c = categories.find((x) => x.id === t.category_id);
+        const k = `${t.type}|${top(t.category_id)?.name || 'Necategorizat'}|${c?.parent_id ? c.name : ''}`;
+        acc.set(k, (acc.get(k) || 0) + t.amount);
+      }
+      if (month !== m0) acc.set('expense|Mâncare|Cafea', 80), acc.set('expense|Mâncare|Supermarket', 615), acc.set('expense|Distracție|', 420), acc.set('expense|Locuință|Chirie', 1650);
+      for (const [k, total] of acc) { const [type, category, sub] = k.split('|'); out.push({ month, type, category, subcategory: sub || null, total }); }
     }
     return wait(out);
   },

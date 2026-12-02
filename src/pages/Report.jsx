@@ -77,13 +77,29 @@ export default function Report() {
           <div className="table-row small muted" style={{ fontSize: 13 }}><span>Categorie</span><span>{monthShort(month)}</span><span className="hide-sm">Luna trecută</span><span>Diferență</span></div>
           {rows.length === 0 && <div className="empty">Nimic de comparat încă.</div>}
           {rows.map((r) => (
-            <div key={r.category} className="table-row">
+            <div key={r.category}>
+            <div className="table-row">
               <span className="legend" style={{ minWidth: 0 }}><span className="dot" style={{ background: catColors(r.category).ring }} /><span className="ellipsis">{r.category}</span></span>
               <b>{num(r.now)}</b>
               <span className="muted hide-sm">{num(r.prev)}</span>
               <b style={{ color: r.diff > 0 ? '#B35100' : r.diff < 0 ? 'var(--green)' : 'var(--muted)' }}>
                 {r.pct == null ? (r.now ? 'nou' : '0') : `${r.pct > 0 ? '+' : r.pct < 0 ? '−' : ''}${Math.abs(r.pct)}%`}
               </b>
+            </div>
+            {m.subsOf(r.category).map((sr) => {
+              const d = sr.now - sr.prev;
+              const p = sr.prev > 0 ? Math.round((d / sr.prev) * 100) : null;
+              return (
+                <div key={sr.name} className="table-row sub-row">
+                  <span className="ellipsis">{sr.name}</span>
+                  <span>{num(sr.now)}</span>
+                  <span className="muted hide-sm">{num(sr.prev)}</span>
+                  <span style={{ color: d > 0 ? '#B35100' : d < 0 ? 'var(--green)' : 'var(--muted)' }}>
+                    {p == null ? (sr.now ? 'nou' : '0') : `${p > 0 ? '+' : p < 0 ? '−' : ''}${Math.abs(p)}%`}
+                  </span>
+                </div>
+              );
+            })}
             </div>
           ))}
           {catsNow.find((c) => c.category === 'Economii / Obiective') && (

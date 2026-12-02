@@ -110,7 +110,7 @@ export default function Recurring() {
                   <div style={{ flex: '1 1 auto', minWidth: 0 }}>
                     <div className="ellipsis" style={{ fontSize: 15, fontWeight: 700 }}>{r.name}</div>
                     <div className="small muted ellipsis">{label(r.category_id)}{r.active ? ` · următoarea: ${nextDate(r.day_of_month)}` : ' · oprită'}</div>
-                    <b className="mobile-only nowrap" style={{ display: 'block', fontSize: 13, marginTop: 2, color: r.type === 'income' ? 'var(--green)' : 'var(--ink)' }}>{r.type === 'income' ? '+' : '−'}{lei(r.amount)}</b>
+                    <b className="mobile-only nowrap" style={{ display: 'block', fontSize: 'clamp(12px, 3.6vw, 14px)', marginTop: 2, color: r.type === 'income' ? 'var(--green)' : 'var(--ink)' }}>{r.type === 'income' ? '+' : '−'}{lei(r.amount)}</b>
                   </div>
                   <b className="desktop-only nowrap" style={{ fontSize: 16, color: r.type === 'income' ? 'var(--green)' : 'var(--ink)' }}>{r.type === 'income' ? '+' : '−'}{lei(r.amount)}</b>
                   <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, color: 'var(--muted)' }}>

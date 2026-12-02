@@ -65,6 +65,29 @@ describe('tips și donații', () => {
   });
 });
 
+describe('mâncare pe subcategorii', () => {
+  const food = [
+    { id: 'man', name: 'Mâncare', kind: 'expense', parent_id: null, keywords: [] },
+    { id: 'caf', name: 'Cafea', kind: 'expense', parent_id: 'man', keywords: ['cafea', 'cafele', 'espresso', 'latte', 'flat white', '5 to go'] },
+    { id: 'pat', name: 'Patiserie', kind: 'expense', parent_id: 'man', keywords: ['patiserie', 'covrig', 'covrigi', 'croissant', 'placinta'] },
+    { id: 'oras', name: 'Mâncat în oraș', kind: 'expense', parent_id: 'man', keywords: ['restaurant', 'fast food', 'kfc', 'mcdonalds', 'shaorma', 'pizza'] },
+    { id: 'ies', name: 'Ieșiri în oraș', kind: 'expense', parent_id: 'dis', keywords: ['bar', 'bere', 'club', 'cocktail'] }
+  ];
+  const cat = (t) => parseEntry(t, { categories: food }).categoryId;
+  it('le pune unde trebuie', () => {
+    expect(cat('18 cafea')).toBe('caf');
+    expect(cat('22 flat white')).toBe('caf');
+    expect(cat('15 5 to go')).toBe('caf');
+    expect(cat('8 covrigi')).toBe('pat');
+    expect(cat('12 patiserie')).toBe('pat');
+    expect(cat('120 restaurant')).toBe('oras');
+    expect(cat('45 fast food')).toBe('oras');
+    expect(cat('38 kfc')).toBe('oras');
+    expect(cat('90 bar')).toBe('ies');
+    expect(cat('60 bere cu baietii')).toBe('ies');
+  });
+});
+
 describe('recommendations', () => {
   const now = new Date(2026, 11, 1); // 1 dec 2026
   it('free monthly averages last 3 closed months without savings', () => {
