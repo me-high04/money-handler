@@ -52,6 +52,8 @@ export default function Receipt() {
 
   const sum = bon ? round2(bon.items.reduce((a, i) => a + Number(i.price || 0), 0)) : 0;
   const diff = bon?.total != null ? round2(bon.total - sum) : 0;
+  const sgrLikely = bon && diff > 0 && Math.abs(diff / 0.5 - Math.round(diff / 0.5)) < 0.001 &&
+    bon.items.some((i) => /\b(bere|apa|suc|cola|pepsi|fanta|sprite|vin|energizant|redbull|doza|sticla)\b/i.test(i.name));
 
   const groups = useMemo(() => {
     if (!bon) return [];
@@ -142,7 +144,7 @@ export default function Receipt() {
                   <div key={i} style={{ borderBottom: '1px solid var(--line)', padding: '10px 0' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                       <div style={{ flex: '1 1 auto', minWidth: 0 }}>
-                        <div className="ellipsis" style={{ fontWeight: 700, fontSize: 14 }}>{cap(it.name)}{it.qty !== 1 ? ` · ${it.qty}×` : ''}</div>
+                        <div className="ellipsis" style={{ fontWeight: 700, fontSize: 14 }}>{cap(it.name)}{it.qty !== 1 ? (Number.isInteger(it.qty) ? ` · ${it.qty} buc` : ` · ${String(it.qty).replace('.', ',')} kg`) : ''}</div>
                         <button type="button" className="chip" style={{ height: 30, marginTop: 4, background: col.bg, color: col.fg, maxWidth: '100%' }} onClick={() => setPicking(picking === i ? null : i)}>
                           <span className="ellipsis" style={{ display: 'block' }}>{label(it.categoryId)} ▾</span>
                         </button>
@@ -170,6 +172,7 @@ export default function Receipt() {
             {bon.total != null && Math.abs(diff) >= 0.05 && (
               <div className="tip warn">
                 Produsele adunate dau cu {lei(Math.abs(diff))} {diff > 0 ? 'mai puțin' : 'mai mult'} decât totalul de pe bon.
+                {diff > 0 && sgrLikely && ' Probabil e garanția SGR pentru sticle/doze (0,50 lei bucata), o primești înapoi la returnare.'}
                 {diff > 0 && <> <button type="button" className="chip" style={{ marginTop: 8 }} onClick={addDiff}>Adaug diferența la Supermarket</button></>}
               </div>
             )}

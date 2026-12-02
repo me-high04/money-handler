@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
 import { parseReceipt, categorizeItem, productKey } from './receipt.js';
 
 const lidl = `
@@ -38,7 +39,8 @@ const cats = [
   { id: 'ing', name: 'Îngrijire', kind: 'expense' },
   { id: 'casa', name: 'Casă & curățenie', kind: 'expense' },
   { id: 'pat', name: 'Patiserie', kind: 'expense' },
-  { id: 'caf', name: 'Cafea', kind: 'expense' }
+  { id: 'caf', name: 'Cafea', kind: 'expense' },
+  { id: 'anim', name: 'Animale', kind: 'expense' }
 ];
 
 describe('parseReceipt', () => {
@@ -85,6 +87,26 @@ describe('reduceri scrise în feluri diferite (OCR)', () => {
   });
 });
 
+describe('bon real Lidl Plus (text OCR din PNG)', () => {
+  const r = parseReceipt(readFileSync(new URL('./__fixtures__lidl.txt', import.meta.url), 'utf8').split('\n'));
+  it('magazin, dată, total corectat prin Subtotal + CARD', () => {
+    expect(r.store).toBe('Lidl');
+    expect(r.date).toBe('2026-12-02');
+    expect(r.total).toBe(105.31); // OCR a citit TOTAL 103,31
+  });
+  it('toate produsele, fără rânduri de antet, cu reducerile scăzute', () => {
+    expect(r.items.map((i) => i.name)).toEqual([
+      'Neumarkt Bere bl 5,2%', 'Gustare pentru pisici', 'Gustare pentru pisici', 'Chipsuri sare', 'Chipsuri BBQ',
+      'Prosop bucatarie 2st', '20 Qua S Sol', 'Pufuleti cascaval', 'Ceafa de porc fara os', 'Toast clasic',
+      'Hummus cu topping SK', 'Orez bob mediu', 'Sacosa maiou'
+    ]);
+    const by = Object.fromEntries(r.items.map((i) => [i.name, i]));
+    expect(by['Neumarkt Bere bl 5,2%'].qty).toBe(3);
+    expect(by['Ceafa de porc fara os']).toMatchObject({ qty: 1.339, price: 25.45 }); // 30,66 − 5,21
+    expect(by['Orez bob mediu'].price).toBe(4.79); // 6,49 − 1,70
+  });
+});
+
 describe('categorizeItem', () => {
   const c = (n, rules) => categorizeItem(n, { categories: cats, rules });
   it('pune produsele pe categorii', () => {
@@ -94,6 +116,9 @@ describe('categorizeItem', () => {
     expect(c('HARTIE IGIENICA 10 ROLE')).toBe('casa');
     expect(c('CROISSANT CU CIOCOLATA')).toBe('pat');
     expect(c('CAFEA BOABE LAVAZZA 1KG')).toBe('caf');
+    expect(c('Gustare pentru pisici')).toBe('anim');
+    expect(c('Prosop bucatarie 2st')).toBe('casa');
+    expect(c('Sacosa maiou')).toBe('casa');
   });
   it('corecturile învățate au prioritate', () => {
     expect(c('BANANE', [{ keyword: productKey('BANANE'), category_id: 'pat' }])).toBe('pat');

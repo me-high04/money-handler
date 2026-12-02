@@ -14,7 +14,7 @@ const categories = [
   C('abo', 'Abonamente'), C('str', 'Streaming', 'expense', 'abo', ['netflix', 'spotify']),
   C('dis', 'Distracție'), C('hob', 'Hobby', 'expense', 'dis', ['corzi']), C('ies', 'Ieșiri în oraș', 'expense', 'dis', ['bere', 'bar']),
   C('san', 'Sănătate'), C('far', 'Farmacie', 'expense', 'san', ['farmacie']),
-  C('alt', 'Altele'), C('eco', 'Economii / Obiective', 'expense', null, ['economii'], true),
+  C('alt', 'Altele'), C('anim', 'Animale', 'expense', null, ['pisici']), C('eco', 'Economii / Obiective', 'expense', null, ['economii'], true),
   C('sal', 'Salariu', 'income', null, ['salariu']), C('free', 'Freelance', 'income', null, ['factura'])
 ];
 

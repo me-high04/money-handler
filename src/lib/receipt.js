@@ -15,7 +15,7 @@ const toNum = (s) => {
 const SKIP = [
   /^sub\s*total/i, /^total/i, /\btva\b/i, /^card\b/i, /numerar/i, /^rest\b/i, /bon\s*fiscal/i, /\bc\.?\s*i\.?\s*f\b/i,
   /cod\s*fiscal/i, /^nr\.?\s/i, /^data\b/i, /^ora\b/i, /^casa\b/i, /casier/i, /^id\s*unic/i, /^z\s*:/i, /^bf\b/i,
-  /^plata/i, /^achitat/i, /^tranzac/i, /^aut/i, /^mastercard|^visa|^maestro/i, /^puncte/i, /^economis/i,
+  /^plata/i, /^achitat/i, /^tranzac/i, /^aut/i, /^mastercard|^visa|^maestro/i, /^puncte/i,
   /^str\.|^strada|^sos\.|^bd\.|^bulevardul|^jud\.|^municipiul|^sector/i, /^reg\.?\s*com/i, /^j\d{2}\//i
 ];
 const DISCOUNT = /(discount|reducere|redus|reducer|promo|cupon|voucher|lidl\s*plus|card client|economi|avantaj|oferta|rabat|bonus)/i;
@@ -115,12 +115,18 @@ export function parseReceipt(lines) {
     }
   }
 
-  let total = null;
+  // Totalul: OCR-ul poate citi greșit cifrele mari de la TOTAL, așa că îl verificăm cu Subtotal și CARD/NUMERAR
+  const votes = [];
   for (const l of clean) {
-    if (/^\s*sub\s*total/i.test(l) || /total\s*tva/i.test(l)) continue;
-    const m = l.match(new RegExp(`^\\s*total\\b[^\\d-]*(${MONEY})`, 'i'));
-    if (m) { total = toNum(m[1]); break; }
+    if (/total\s*tva/i.test(l)) continue;
+    const m = l.match(new RegExp(`^\\s*(sub\\s*total|total|card|numerar|plata)\\b[^\\d-]*(${MONEY})\\s*$`, 'i'));
+    if (m) votes.push({ kind: m[1].toLowerCase().replace(/\s/g, ''), v: toNum(m[2]) });
   }
+  const count = (v) => votes.filter((x) => Math.abs(x.v - v) < 0.005).length;
+  const totalLine = votes.find((x) => x.kind === 'total');
+  let total = totalLine ? totalLine.v : votes[0]?.v ?? null;
+  const best = [...votes].sort((a, b) => count(b.v) - count(a.v))[0];
+  if (best && count(best.v) >= 2 && (!totalLine || count(totalLine.v) < 2)) total = best.v;
 
   const items = [];
   let pendingName = null; // nume fără preț pe același rând (prețul vine pe rândul următor)
@@ -137,9 +143,11 @@ export function parseReceipt(lines) {
       const qty = toNum(q[1]);
       const lineTotal = q[3] ? toNum(q[3]) : Math.round(qty * toNum(q[2]) * 100) / 100;
       const last = items[items.length - 1];
-      if (pendingName) { items.push({ name: pendingName, qty, price: lineTotal }); pendingName = null; }
-      else if (last && last.qty === 1 && Math.abs(last.price - lineTotal) < 0.011) last.qty = qty; // cantitatea vine sub produs
-      else pendingQty = { qty, lineTotal };
+      const next = clean[i + 1]?.match(itemRe);
+      const nextIsThisItem = next && Math.abs(toNum(next[2]) - lineTotal) < 0.011;
+      if (pendingName && !nextIsThisItem) { items.push({ name: pendingName, qty, price: lineTotal }); pendingName = null; }
+      else if (!nextIsThisItem && last && last.qty === 1 && Math.abs(last.price - lineTotal) < 0.011) last.qty = qty; // cantitatea vine sub produs
+      else { pendingQty = { qty, lineTotal }; pendingName = null; }
       continue;
     }
     if (SKIP.some((r) => r.test(l))) { pendingName = null; continue; }
@@ -182,7 +190,8 @@ export function parseReceipt(lines) {
 // Dicționar de produse → subcategorie. Ce nu se potrivește rămâne la Supermarket.
 const PRODUCTS = {
   'Îngrijire': ['sampon', 'gel de dus', 'gel dus', 'sapun', 'pasta de dinti', 'pasta dinti', 'periuta', 'apa de gura', 'deodorant', 'antiperspirant', 'crema', 'lotiune', 'balsam de par', 'balsam par', 'masca par', 'lame', 'aparat de ras', 'aparat ras', 'spuma de ras', 'spuma ras', 'gel de ras', 'servetele umede', 'absorbante', 'tampoane', 'dischete', 'betisoare', 'parfum', 'fond de ten', 'rimel', 'ruj', 'oja', 'nivea', 'dove', 'colgate', 'gillette', 'garnier', 'rexona', 'head shoulders', 'palmolive', 'elmex', 'sensodyne', 'axe', 'old spice', 'cien', 'balea'],
-  'Casă & curățenie': ['detergent', 'balsam rufe', 'balsam de rufe', 'ariel', 'persil', 'lenor', 'perwoll', 'fairy', 'domestos', 'cif', 'clor', 'bref', 'solutie', 'spray curatat', 'bureti', 'burete', 'laveta', 'lavete', 'saci menaj', 'saci gunoi', 'saci de gunoi', 'hartie igienica', 'prosoape hartie', 'prosop hartie', 'servetele', 'folie', 'hartie de copt', 'pungi', 'punga', 'bec', 'becuri', 'baterii', 'lumanari', 'odorizant', 'mr proper', 'vanish', 'calgon', 'finish', 'tablete vase', 'sare vase', 'w5', 'formil'],
+  'Casă & curățenie': ['detergent', 'balsam rufe', 'balsam de rufe', 'ariel', 'persil', 'lenor', 'perwoll', 'fairy', 'domestos', 'cif', 'clor', 'bref', 'solutie', 'spray curatat', 'bureti', 'burete', 'laveta', 'lavete', 'saci menaj', 'saci gunoi', 'saci de gunoi', 'hartie igienica', 'prosoape hartie', 'prosop hartie', 'prosop bucatarie', 'prosoape bucatarie', 'sacosa', 'sacose', 'servetele', 'folie', 'hartie de copt', 'pungi', 'punga', 'bec', 'becuri', 'baterii', 'lumanari', 'odorizant', 'mr proper', 'vanish', 'calgon', 'finish', 'tablete vase', 'sare vase', 'w5', 'formil'],
+  'Animale': ['pisici', 'pisica', 'caini', 'caine', 'catei', 'hrana uscata', 'hrana umeda', 'nisip', 'whiskas', 'felix', 'pedigree', 'friskies', 'purina', 'gourmet', 'sheba', 'perfect fit'],
   'Farmacie': ['vitamine', 'vitamina', 'paracetamol', 'nurofen', 'ibuprofen', 'plasturi', 'magneziu', 'algocalmin', 'strepsils', 'colebil'],
   'Patiserie': ['croissant', 'covrig', 'covrigi', 'placinta', 'merdenea', 'gogoasa', 'strudel', 'pateu cu', 'saratele', 'corn cu', 'cornulet'],
   'Cafea': ['cafea', 'espresso', 'capsule', 'nescafe', 'jacobs', 'lavazza', 'doncafe', 'tchibo', 'illy']
