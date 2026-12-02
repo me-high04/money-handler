@@ -1,4 +1,6 @@
 import { Link } from 'react-router-dom';
+import { useLoad } from '../context.jsx';
+import { api } from '../lib/api.js';
 import { TopBar } from '../components/Layout.jsx';
 import QuickAdd from '../components/QuickAdd.jsx';
 import { CategoryDonut, GoalMini } from '../components/Pieces.jsx';
@@ -9,6 +11,7 @@ import { leiR } from '../lib/format.js';
 export default function Home({ user }) {
   const month = monthStart();
   const m = useMonth(month);
+  const hh = useLoad(() => api.household(), []);
   const name = user.email.split('@')[0].split(/[._-]/)[0];
   const hello = `Salut, ${name.charAt(0).toUpperCase() + name.slice(1)}`;
   const title = `Cum stai în ${MONTHS[new Date().getMonth()]}`;
@@ -39,6 +42,14 @@ export default function Home({ user }) {
           <div className="body">{m.tip?.body}</div>
         </section>
       </div>
+
+      <Link to="/comun" className="card" style={{ padding: '16px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+        <span style={{ minWidth: 0 }}>
+          <b className="ellipsis" style={{ display: 'block' }}>{hh.data ? `Comun · ${hh.data.name}` : 'Stai cu cineva?'}</b>
+          <span className="small muted">{hh.data ? `Ce ați cheltuit împreună pe casă · ${hh.data.members.map((x) => x.display_name).join(', ')}` : 'Faceți o casă comună și vedeți împreună cheltuielile de supermarket și casă'}</span>
+        </span>
+        <b style={{ color: 'var(--blue-ink)', fontSize: 20 }}>›</b>
+      </Link>
 
       {m.goals && (
         <section className="grid3">

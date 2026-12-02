@@ -1,0 +1,161 @@
+import { useMemo, useState } from 'react';
+import { TopBar } from '../components/Layout.jsx';
+import MonthSwitch from '../components/MonthSwitch.jsx';
+import { useData, useLoad } from '../context.jsx';
+import { api } from '../lib/api.js';
+import { monthStart, addMonths, dayLabel } from '../lib/dates.js';
+import { lei, leiR, pct } from '../lib/format.js';
+import { catColors } from '../lib/colors.js';
+
+const PEOPLE = ['#3B5BDB', '#E8590C', '#0CA678', '#AE3EC9', '#1098AD', '#F59F00'];
+
+function Setup({ email, onDone }) {
+  const [mode, setMode] = useState(null);
+  const [name, setName] = useState('Acasă');
+  const [me, setMe] = useState(() => { const n = email.split('@')[0].split(/[._-]/)[0]; return n.charAt(0).toUpperCase() + n.slice(1); });
+  const [code, setCode] = useState('');
+  const [err, setErr] = useState(null);
+  const [busy, setBusy] = useState(false);
+
+  const go = async (e) => {
+    e.preventDefault();
+    setBusy(true); setErr(null);
+    try {
+      if (mode === 'create') await api.createHousehold(name.trim() || 'Acasă', me.trim() || 'Eu');
+      else await api.joinHousehold(code.trim(), me.trim() || 'Eu');
+      onDone();
+    } catch (e2) { setErr(e2.message); } finally { setBusy(false); }
+  };
+
+  return (
+    <>
+      <section className="card stack">
+        <h2>Cheltuieli comune pentru casă</h2>
+        <div className="muted" style={{ fontSize: 15, lineHeight: 1.5 }}>
+          Dacă stai cu cineva, vedeți împreună cât ați cheltuit pe <b style={{ color: 'var(--ink)' }}>Supermarket</b> și <b style={{ color: 'var(--ink)' }}>Casă & curățenie</b>.
+          Fiecare își trece cheltuielile în contul lui, ca până acum. Restul (cafea, ieșiri, abonamente) rămâne personal și nu-l vede nimeni.
+        </div>
+        {!mode && (
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+            <button type="button" className="btn blue" style={{ flex: '1 1 200px' }} onClick={() => setMode('create')}>Fac eu casa comună</button>
+            <button type="button" className="btn ghost" style={{ flex: '1 1 200px' }} onClick={() => setMode('join')}>Am primit un cod</button>
+          </div>
+        )}
+      </section>
+      {mode && (
+        <form className="card stack" onSubmit={go}>
+          {mode === 'create'
+            ? <label className="lbl">Numele casei<input className="input" value={name} onChange={(e) => setName(e.target.value)} /></label>
+            : <label className="lbl">Codul primit<input className="input" value={code} placeholder="ex. K7Q2MX" maxLength={6} autoCapitalize="characters" style={{ letterSpacing: 4, fontWeight: 700, textTransform: 'uppercase' }} onChange={(e) => setCode(e.target.value)} required /></label>}
+          <label className="lbl">Cum să-ți apară numele<input className="input" value={me} onChange={(e) => setMe(e.target.value)} /></label>
+          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+            <button className="btn" disabled={busy} style={{ flex: '1 1 160px' }}>{mode === 'create' ? 'Creează' : 'Intră'}</button>
+            <button type="button" className="btn ghost" onClick={() => { setMode(null); setErr(null); }}>Înapoi</button>
+          </div>
+          {err && <div className="err">{err}</div>}
+        </form>
+      )}
+    </>
+  );
+}
+
+export default function Shared({ user }) {
+  const { categories, label, refresh } = useData();
+  const [month, setMonth] = useState(monthStart());
+  const [copied, setCopied] = useState(false);
+  const shared = useMemo(() => categories.filter((c) => c.is_shared).map((c) => c.id), [categories]);
+  const hh = useLoad(() => api.household(), []);
+  const tx = useLoad(
+    () => (hh.data && shared.length ? Promise.all([api.sharedTransactions(month, shared), api.sharedTransactions(addMonths(month, -1), shared)]) : Promise.resolve(null)),
+    [hh.data?.id, month, shared.join(',')]
+  );
+
+  if (hh.loading && !hh.data) return (<><TopBar title="Comun" /><div className="empty">Se încarcă…</div></>);
+  if (hh.error) return (<><TopBar title="Comun" /><div className="err">{hh.error}</div></>);
+  if (!hh.data) return (<><TopBar title="Comun" /><Setup email={user.email} onDone={refresh} /></>);
+
+  const h = hh.data;
+  const [rows, prevRows] = tx.data || [[], []];
+  const total = rows.reduce((a, t) => a + Number(t.amount), 0);
+  const prevTotal = prevRows.reduce((a, t) => a + Number(t.amount), 0);
+  const nameOf = (id) => h.members.find((m) => m.user_id === id)?.display_name || 'Fost membru';
+  const colorOf = (id) => PEOPLE[Math.max(0, h.members.findIndex((m) => m.user_id === id)) % PEOPLE.length];
+  const byPerson = h.members.map((m) => ({ ...m, total: rows.filter((t) => t.user_id === m.user_id).reduce((a, t) => a + Number(t.amount), 0) }));
+  const byCat = shared.map((id) => ({ id, total: rows.filter((t) => t.category_id === id).reduce((a, t) => a + Number(t.amount), 0) }));
+  const diffPct = prevTotal > 0 ? Math.round(((total - prevTotal) / prevTotal) * 100) : null;
+
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(h.code); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch { /* ignoră */ }
+  };
+  const leave = async () => {
+    if (!window.confirm(`Ieși din „${h.name}”? Cheltuielile tale rămân la tine, doar nu le mai vedeți împreună.`)) return;
+    await api.leaveHousehold();
+    refresh();
+  };
+
+  return (
+    <>
+      <TopBar title={h.name} hello="Comun · ce ați cheltuit împreună pe casă" />
+      <MonthSwitch month={month} setMonth={setMonth} />
+
+      <div className="row">
+        <section className="hero side">
+          <div className="label">Cheltuit împreună pe casă</div>
+          <div className="big">{leiR(total)}</div>
+          <div className="label">{diffPct == null ? ' ' : `${diffPct > 0 ? '+' : diffPct < 0 ? '−' : ''}${Math.abs(diffPct)}% față de luna trecută (${leiR(prevTotal)})`}</div>
+        </section>
+        <section className="card grow stack">
+          <h2>Cine cât a cheltuit</h2>
+          {byPerson.map((p) => (
+            <div key={p.user_id}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, fontSize: 15 }}>
+                <span className="ellipsis"><b>{p.display_name}</b>{p.user_id === user.id ? ' (tu)' : ''}</span>
+                <span className="nowrap"><b>{lei(p.total)}</b> <span className="small muted">{pct(p.total, total)}%</span></span>
+              </div>
+              <div className="bar" style={{ marginTop: 6 }}><div style={{ width: `${pct(p.total, total)}%`, background: colorOf(p.user_id) }} /></div>
+            </div>
+          ))}
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, marginTop: 4 }}>
+            {byCat.map((c) => {
+              const cat = categories.find((x) => x.id === c.id);
+              const parent = categories.find((x) => x.id === cat?.parent_id);
+              return (
+                <span key={c.id} className="legend small">
+                  <span className="dot" style={{ background: catColors(parent?.name || cat?.name).ring }} />
+                  {cat?.name} <b className="nowrap" style={{ color: 'var(--ink)' }}>{lei(c.total)}</b>
+                </span>
+              );
+            })}
+          </div>
+        </section>
+      </div>
+
+      <section className="card">
+        <h2 style={{ marginBottom: 6 }}>Cheltuieli comune</h2>
+        {tx.data && rows.length === 0 && <div className="empty">Nimic luna asta încă. Tot ce treceți la Supermarket sau Casă & curățenie apare aici.</div>}
+        {rows.map((t) => (
+          <div key={t.id} className="txrow">
+            <div className="cico" style={{ background: colorOf(t.user_id), color: '#fff' }}>{nameOf(t.user_id).charAt(0)}</div>
+            <div style={{ flex: '1 1 auto', minWidth: 0 }}>
+              <div className="name"><span className="ellipsis">{t.note || label(t.category_id)}</span></div>
+              <div className="small muted ellipsis">{nameOf(t.user_id)} · {dayLabel(t.occurred_on)} · {label(t.category_id)}</div>
+            </div>
+            <div className="amt">{lei(t.amount)}</div>
+          </div>
+        ))}
+      </section>
+
+      <section className="card" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 14 }}>
+        <div style={{ minWidth: 0 }}>
+          <div className="small muted">Cod de invitație · îl dai celui cu care stai, el îl scrie la „Comun → Am primit un cod”</div>
+          <div style={{ fontSize: 28, fontWeight: 700, letterSpacing: 6 }}>{h.code}</div>
+          <div className="small muted">{h.members.map((m) => m.display_name).join(', ')}</div>
+        </div>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <button type="button" className="btn blue sm" onClick={copy}>{copied ? 'Copiat!' : 'Copiază codul'}</button>
+          <button type="button" className="btn ghost sm" onClick={leave}>Ieși din casă</button>
+        </div>
+      </section>
+    </>
+  );
+}

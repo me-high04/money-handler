@@ -5,9 +5,9 @@ import { monthStart, addMonths, today } from './dates.js';
 const C = (id, name, kind = 'expense', parent_id = null, keywords = [], is_savings = false) => ({ id, name, kind, parent_id, keywords, is_savings, user_id: null });
 const categories = [
   C('loc', 'Locuință'), C('chirie', 'Chirie', 'expense', 'loc', ['chirie']), C('util', 'Utilități', 'expense', 'loc', ['curent', 'gaz']),
-  C('inet', 'Internet & telefon', 'expense', 'loc', ['digi', 'internet']), C('casa', 'Casă & curățenie', 'expense', 'loc', ['detergent']),
+  C('inet', 'Internet & telefon', 'expense', 'loc', ['digi', 'internet']), { ...C('casa', 'Casă & curățenie', 'expense', 'loc', ['detergent']), is_shared: true },
   C('pers', 'Personal'), C('ing', 'Îngrijire', 'expense', 'pers', ['frizer']),
-  C('man', 'Mâncare'), C('sup', 'Supermarket', 'expense', 'man', ['lidl', 'kaufland']), C('caf', 'Cafea', 'expense', 'man', ['cafea']),
+  C('man', 'Mâncare'), { ...C('sup', 'Supermarket', 'expense', 'man', ['lidl', 'kaufland']), is_shared: true }, C('caf', 'Cafea', 'expense', 'man', ['cafea']),
   C('liv', 'Livrări', 'expense', 'man', ['glovo', 'bolt food']), C('rest', 'Mâncat în oraș', 'expense', 'man', ['pizza', 'kfc']),
   C('pat', 'Patiserie', 'expense', 'man', ['covrig', 'patiserie']),
   C('tr', 'Transport'), C('taxi', 'Taxi', 'expense', 'tr', ['bolt', 'uber']), C('pub', 'Transport public', 'expense', 'tr', ['metrou']),
@@ -95,5 +95,16 @@ export const mockApi = {
   deleteRecurring: async (rid) => { recurring = recurring.filter((r) => r.id !== rid); },
   goals: () => wait(goals),
   addGoal: async (g) => { goals.push({ id: `g${Date.now()}`, saved: 0, priority: 3, status: 'active', ...g }); },
-  updateGoal: async (gid, p) => { goals = goals.map((g) => (g.id === gid ? { ...g, ...p } : g)); }
+  updateGoal: async (gid, p) => { goals = goals.map((g) => (g.id === gid ? { ...g, ...p } : g)); },
+  myId: async () => 'mock',
+  household: () => wait(household),
+  createHousehold: async (name, dn) => { household = { id: 'h1', name, code: 'K7Q2MX', members: [{ user_id: 'mock', display_name: dn }] }; return 'K7Q2MX'; },
+  joinHousehold: async () => { household = { id: 'h1', name: 'Acasă', code: 'K7Q2MX', members: [{ user_id: 'bro', display_name: 'Andrei' }, { user_id: 'mock', display_name: 'Mihai' }] }; },
+  leaveHousehold: async () => { household = null; },
+  sharedTransactions: (month, ids) => wait([
+    ...transactions.filter((t) => ids.includes(t.category_id) && t.occurred_on.startsWith(month.slice(0, 7))).map((t) => ({ ...t, user_id: 'mock' })),
+    { id: 'b1', user_id: 'bro', amount: 312.4, category_id: 'sup', note: 'Kaufland: lapte, ouă, pui, legume, paste făinoase integrale', occurred_on: day(1) },
+    { id: 'b2', user_id: 'bro', amount: 64.9, category_id: 'casa', note: 'Detergent Ariel, saci menaj', occurred_on: day(1) }
+  ])
 };
+let household = { id: 'h1', name: 'Acasă — Drumul Taberei', code: 'K7Q2MX', members: [{ user_id: 'mock', display_name: 'Mihai' }, { user_id: 'bro', display_name: 'Andrei' }] };

@@ -11,6 +11,7 @@ import Recurring from './pages/Recurring.jsx';
 import Goals from './pages/Goals.jsx';
 import Report from './pages/Report.jsx';
 import Receipt from './pages/Receipt.jsx';
+import Shared from './pages/Shared.jsx';
 
 export default function App() {
   const [session, setSession] = useState(undefined);
@@ -37,6 +38,7 @@ export default function App() {
             <Route path="obiective" element={<Goals />} />
             <Route path="raport" element={<Report />} />
             <Route path="bon" element={<Receipt />} />
+            <Route path="comun" element={<Shared user={session.user} />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         </Routes>

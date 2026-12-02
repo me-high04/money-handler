@@ -8,6 +8,7 @@ const LINKS = [
   ['/', 'Acasă'],
   ['/tranzactii', 'Tranzacții'],
   ['/recurente', 'Recurente'],
+  ['/comun', 'Comun'],
   ['/obiective', 'Obiective'],
   ['/raport', 'Raport']
 ];
