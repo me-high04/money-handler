@@ -107,6 +107,33 @@ describe('bon real Lidl Plus (text OCR din PNG)', () => {
   });
 });
 
+describe('bon real Mega Image (poză mică, cu ștampilă COPY)', () => {
+  const r = parseReceipt(readFileSync(new URL('./__fixtures__mega.txt', import.meta.url), 'utf8').split('\n'));
+  it('produse, cantitate pe rândul următor, coduri de bare ignorate, an din 2 cifre', () => {
+    expect(r.items).toEqual([
+      { name: 'PEDRO FRUCTE A0G', qty: 1, price: 7.19 },
+      { name: 'TEDI MMZ 200%', qty: 4, price: 10.36 }
+    ]);
+    expect(r.total).toBe(17.55);
+    expect(r.date).toBe('2026-12-02');
+  });
+  it('cantitatea citită strâmb de OCR („4% 2,53 10,36”) tot ia totalul corect', () => {
+    const r2 = parseReceipt(['TEDI MMZ 200ML', '4% 2,53 10,36', '5942289009175', 'TOTAL 10,36']);
+    expect(r2.items).toEqual([{ name: 'TEDI MMZ 200ML', qty: 4, price: 10.36 }]);
+  });
+});
+
+describe('corecție automată când OCR greșește o cifră', () => {
+  it('7,19 citit 1,19 se corectează din total', () => {
+    const r = parseReceipt(['PEDRO FRUCTE 80G 1,19', 'TEDI MMZ 200ML', '4 X 2,59 10,36', 'TOTAL 17,55']);
+    expect(r.items[0]).toMatchObject({ price: 7.19, corrected: true });
+  });
+  it('nu ghicește când sunt mai multe variante posibile', () => {
+    const r = parseReceipt(['A 1,11 B', 'B 1,11 B', 'TOTAL 8,22']);
+    expect(r.items.map((i) => i.price)).toEqual([1.11, 1.11]);
+  });
+});
+
 describe('categorizeItem', () => {
   const c = (n, rules) => categorizeItem(n, { categories: cats, rules });
   it('pune produsele pe categorii', () => {

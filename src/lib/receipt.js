@@ -24,7 +24,7 @@ const STORES = [
   ['lidl', 'Lidl'], ['kaufland', 'Kaufland'], ['mega image', 'Mega Image'], ['carrefour', 'Carrefour'], ['profi', 'Profi'],
   ['penny', 'Penny'], ['auchan', 'Auchan'], ['cora', 'Cora'], ['selgros', 'Selgros'], ['metro', 'Metro'], ['dm drogerie', 'dm'],
   ['la doi pasi', 'La doi pași'], ['annabella', 'Annabella'], ['freshful', 'Freshful'], ['sezamo', 'Sezamo'], ['emag', 'eMAG'],
-  ['catena', 'Catena'], ['dona', 'Dona'], ['sensiblu', 'Sensiblu'], ['help net', 'Help Net'], ['dedeman', 'Dedeman'], ['ikea', 'IKEA']
+  ['catena', 'Catena'], ['mega', 'Mega Image'], ['dona', 'Dona'], ['sensiblu', 'Sensiblu'], ['help net', 'Help Net'], ['dedeman', 'Dedeman'], ['ikea', 'IKEA']
 ];
 
 /** Rândurile de text dintr-un PDF, reconstruite după poziția pe pagină. */
@@ -71,18 +71,29 @@ export async function extractImageLines(file, onProgress) {
   }
 }
 
-// Doar imaginile foarte mici le mărim; un bon din aplicație e deja curat și se citește cel mai bine așa cum e.
+// Pregătirea imaginii pentru OCR:
+// - folosim doar canalul roșu: textul negru/albastru rămâne închis, iar ștampilele roșii/roz („COPY”) dispar
+// - imaginile mici (bonuri trimise ca poză mică, ~400 px) le mărim de 2× și le facem alb-negru curat
 async function prepareImage(file) {
   const bmp = await createImageBitmap(file);
-  if (bmp.width >= 600) return file;
-  const scale = 600 / bmp.width;
+  const small = bmp.width < 700;
+  const scale = small ? 2 : 1;
   const c = document.createElement('canvas');
   c.width = Math.round(bmp.width * scale);
   c.height = Math.round(bmp.height * scale);
-  const ctx = c.getContext('2d');
+  const ctx = c.getContext('2d', { willReadFrequently: true });
   ctx.fillStyle = '#fff';
   ctx.fillRect(0, 0, c.width, c.height);
+  ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(bmp, 0, 0, c.width, c.height);
+  const img = ctx.getImageData(0, 0, c.width, c.height);
+  const d = img.data;
+  for (let i = 0; i < d.length; i += 4) {
+    let v = d[i]; // canalul roșu
+    if (small) v = v > 150 ? 255 : 0;
+    d[i] = d[i + 1] = d[i + 2] = v;
+  }
+  ctx.putImageData(img, 0, 0);
   return c;
 }
 
@@ -114,6 +125,12 @@ export function parseReceipt(lines) {
       break;
     }
   }
+  if (!date) {
+    for (const l of clean) {
+      const m = l.match(/\bdata\b\D{0,3}(\d{2})[./-](\d{2})[./-](\d{2})\b/i) || l.match(/\b(\d{2})[./-](\d{2})[./-](\d{2})\b(?=\s+(?:ora|\d{2}:\d{2}))/i);
+      if (m && +m[2] >= 1 && +m[2] <= 12 && +m[1] >= 1 && +m[1] <= 31) { date = `20${m[3]}-${m[2]}-${m[1]}`; break; }
+    }
+  }
 
   // Totalul: OCR-ul poate citi greșit cifrele mari de la TOTAL, așa că îl verificăm cu Subtotal și CARD/NUMERAR
   const votes = [];
@@ -131,7 +148,7 @@ export function parseReceipt(lines) {
   const items = [];
   let pendingName = null; // nume fără preț pe același rând (prețul vine pe rândul următor)
   let pendingQty = null; // „2.000 BUC x 4,49” deasupra numelui
-  const qtyRe = new RegExp(`^(\\d+(?:[.,]\\d{1,3})?)\\s*(?:buc|bc|kg|g|l|ml|pcs|x)?\\.?\\s*[x*]\\s*(${MONEY})(?:\\s*=?\\s*(${MONEY}))?\\s*[A-Ea-e]?$`, 'i');
+  const qtyRe = new RegExp(`^(\\d+(?:[.,]\\d{1,3})?)\\s*(?:buc|bc|kg|g|l|ml|pcs)?\\.?\\s*[x*×%]\\s*(${MONEY})(?:\\s*=?\\s*(${MONEY}))?\\s*[A-Ea-e]?$`, 'i');
   const itemRe = new RegExp(`^(.*?\\p{L}.*?)\\s+(${MONEY})\\s*(?:[A-Ea-e]|lei)?$`, 'u');
 
   for (let i = 0; i < clean.length; i++) {
@@ -145,12 +162,26 @@ export function parseReceipt(lines) {
       const last = items[items.length - 1];
       const next = clean[i + 1]?.match(itemRe);
       const nextIsThisItem = next && Math.abs(toNum(next[2]) - lineTotal) < 0.011;
-      if (pendingName && !nextIsThisItem) { items.push({ name: pendingName, qty, price: lineTotal }); pendingName = null; }
-      else if (!nextIsThisItem && last && last.qty === 1 && Math.abs(last.price - lineTotal) < 0.011) last.qty = qty; // cantitatea vine sub produs
+      // „sigur” = prețul e confirmat de cantitate × preț unitar (nu-l atinge corecția automată)
+      const sure = !!q[3] && Math.abs(Math.round(qty * toNum(q[2]) * 100) / 100 - lineTotal) < 0.011;
+      if (pendingName && !nextIsThisItem) { items.push({ name: pendingName, qty, price: lineTotal, sure }); pendingName = null; }
+      else if (!nextIsThisItem && last && last.qty === 1 && Math.abs(last.price - lineTotal) < 0.011) { last.qty = qty; last.sure = true; } // cantitatea vine sub produs
       else { pendingQty = { qty, lineTotal }; pendingName = null; }
       continue;
     }
     if (SKIP.some((r) => r.test(l))) { pendingName = null; continue; }
+    // cod de bare (EAN) sub produs: doar cifre (OCR mai pune 1–2 litere greșite)
+    if (/^[0-9a-z]{8,14}$/i.test(l.replace(/\s/g, '')) && (l.match(/\d/g) || []).length >= 7) continue;
+    // „4 X 2,59 10,36” citit strâmb de OCR („4% 2,53 10,36”): rând fără litere, cu mai multe sume → totalul e ultima sumă
+    if (pendingName && !/\p{L}{2,}/u.test(l)) {
+      const sums = l.match(new RegExp(MONEY, 'g'));
+      if (sums && sums.length >= 2) {
+        const q0 = l.match(/^\s*(\d+(?:[.,]\d{1,3})?)/);
+        items.push({ name: pendingName, qty: q0 ? toNum(q0[1]) : 1, price: toNum(sums[sums.length - 1]) });
+        pendingName = null;
+        continue;
+      }
+    }
 
     // rând doar cu o sumă: reducere (negativă sau după un rând „Reducere…”) sau prețul produsului de deasupra
     const lone = l.match(new RegExp(`^(${MONEY})\\s*(?:[A-Ea-e]|lei)?$`));
@@ -174,16 +205,44 @@ export function parseReceipt(lines) {
         pendingName = null;
         continue;
       }
-      items.push({ name, qty: pendingQty?.qty || 1, price: pendingQty && Math.abs(pendingQty.lineTotal - price) > 0.01 ? pendingQty.lineTotal : price });
+      const confirmed = !!pendingQty && Math.abs(pendingQty.lineTotal - price) <= 0.01;
+      items.push({ name, qty: pendingQty?.qty || 1, price: pendingQty && !confirmed ? pendingQty.lineTotal : price, sure: confirmed });
       pendingQty = null;
       pendingName = null;
       continue;
     }
     // rând doar cu text: poate fi numele unui produs cu prețul pe rândul următor
-    if (/\p{L}{3,}/u.test(l) && l.length < 60 && items.length + (pendingName ? 1 : 0) >= 0 && i > 0) pendingName = l;
+    if (/\p{L}{3,}/u.test(l) && l.length < 60) pendingName = l;
   }
 
-  return { store, date, total, items: items.filter((it) => it.price > 0) };
+  const out = items.filter((it) => it.price > 0);
+  autocorrect(out, total);
+  return { store, date, total, items: out.map(({ sure, ...it }) => it) };
+}
+
+// OCR confundă uneori cifre (1↔7, 5↔6, 3↔8…). Dacă suma produselor nu bate cu totalul și o SINGURĂ
+// cifră schimbată la un SINGUR produs face suma exactă, corectăm automat și marcăm produsul.
+const CONFUSED = { 0: '869', 1: '74', 2: '7', 3: '85', 4: '1', 5: '63', 6: '58', 7: '12', 8: '3609', 9: '80' };
+function autocorrect(items, total) {
+  if (total == null || !items.length) return;
+  const sum = items.reduce((a, i) => a + i.price, 0);
+  const diff = Math.round((total - sum) * 100);
+  if (diff === 0) return;
+  const fixes = [];
+  items.forEach((it, idx) => {
+    if (it.sure) return;
+    const cents = String(Math.round(it.price * 100));
+    for (let k = 0; k < cents.length; k++) {
+      for (const alt of CONFUSED[cents[k]] || '') {
+        const v = Number(cents.slice(0, k) + alt + cents.slice(k + 1));
+        if (v - Number(cents) === diff) fixes.push({ idx, v });
+      }
+    }
+  });
+  if (fixes.length === 1) {
+    items[fixes[0].idx].price = fixes[0].v / 100;
+    items[fixes[0].idx].corrected = true;
+  }
 }
 
 // ---------- Categorisirea produselor ----------

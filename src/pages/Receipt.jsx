@@ -144,7 +144,7 @@ export default function Receipt() {
                   <div key={i} style={{ borderBottom: '1px solid var(--line)', padding: '10px 0' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                       <div style={{ flex: '1 1 auto', minWidth: 0 }}>
-                        <div className="ellipsis" style={{ fontWeight: 700, fontSize: '0.875rem' }}>{cap(it.name)}{it.qty !== 1 ? (Number.isInteger(it.qty) ? ` · ${it.qty} buc` : ` · ${String(it.qty).replace('.', ',')} kg`) : ''}</div>
+                        <div className="ellipsis" style={{ fontWeight: 700, fontSize: '0.875rem' }}>{it.corrected && <span className="tag warn" style={{ marginRight: 6 }} title="Preț citit greșit din imagine, corectat după totalul bonului">corectat</span>}{cap(it.name)}{it.qty !== 1 ? (Number.isInteger(it.qty) ? ` · ${it.qty} buc` : ` · ${String(it.qty).replace('.', ',')} kg`) : ''}</div>
                         <button type="button" className="chip" style={{ minHeight: '1.875rem', marginTop: 4, background: col.bg, color: col.fg, maxWidth: '100%' }} onClick={() => setPicking(picking === i ? null : i)}>
                           <span className="ellipsis" style={{ display: 'block' }}>{label(it.categoryId)} ▾</span>
                         </button>
