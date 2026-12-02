@@ -18,7 +18,7 @@ const SKIP = [
   /^plata/i, /^achitat/i, /^tranzac/i, /^aut/i, /^mastercard|^visa|^maestro/i, /^puncte/i, /^economis/i,
   /^str\.|^strada|^sos\.|^bd\.|^bulevardul|^jud\.|^municipiul|^sector/i, /^reg\.?\s*com/i, /^j\d{2}\//i
 ];
-const DISCOUNT = /(discount|reducere|redus|promo|cupon|voucher|lidl plus|card client)/i;
+const DISCOUNT = /(discount|reducere|redus|reducer|promo|cupon|voucher|lidl\s*plus|card client|economi|avantaj|oferta|rabat|bonus)/i;
 
 const STORES = [
   ['lidl', 'Lidl'], ['kaufland', 'Kaufland'], ['mega image', 'Mega Image'], ['carrefour', 'Carrefour'], ['profi', 'Profi'],
@@ -96,7 +96,11 @@ export function parseReceipt(lines) {
       // OCR: „8, 98” → „8,98”; „O” în loc de 0 în prețuri
       .replace(/(\d)\s*([.,])\s+(\d{2})\b/g, '$1$2$3')
       .replace(/(\d[.,]\d)[Oo]\b/g, '$10')
-      .replace(/\b[Oo]([.,]\d{2})\b/g, '0$1'))
+      .replace(/\b[Oo]([.,]\d{2})\b/g, '0$1')
+      // minus scris altfel: „–1,00”, „— 1,00”, „1,00-” (minus după sumă), „- 1,00”
+      .replace(/[\u2010-\u2015\u2212~]/g, '-')
+      .replace(/-\s+(\d)/g, '-$1')
+      .replace(/(\d[.,]\d{2})-(?=\s|$|\s*[A-Ea-e]\b)/g, '-$1'))
     .filter(Boolean);
   const all = normalize(clean.join(' '));
 
@@ -139,6 +143,17 @@ export function parseReceipt(lines) {
       continue;
     }
     if (SKIP.some((r) => r.test(l))) { pendingName = null; continue; }
+
+    // rând doar cu o sumă: reducere (negativă sau după un rând „Reducere…”) sau prețul produsului de deasupra
+    const lone = l.match(new RegExp(`^(${MONEY})\\s*(?:[A-Ea-e]|lei)?$`));
+    if (lone) {
+      const v = toNum(lone[1]);
+      const last = items[items.length - 1];
+      if ((v < 0 || (pendingName && DISCOUNT.test(pendingName))) && last) last.price = Math.round((last.price - Math.abs(v)) * 100) / 100;
+      else if (pendingName && v > 0) items.push({ name: pendingName, qty: pendingQty?.qty || 1, price: v });
+      pendingName = null; pendingQty = null;
+      continue;
+    }
 
     const m = l.match(itemRe);
     if (m) {

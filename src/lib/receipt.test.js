@@ -69,6 +69,22 @@ describe('parseReceipt', () => {
   });
 });
 
+describe('reduceri scrise în feluri diferite (OCR)', () => {
+  const sumOf = (txt) => {
+    const r = parseReceipt(txt.split('\n'));
+    return { names: r.items.map((i) => i.name), prices: r.items.map((i) => i.price) };
+  };
+  it('liniuță lungă, minus după sumă, minus despărțit', () => {
+    expect(sumOf('Lapte 8,98 B\nReducere Lidl Plus – 1,50\nPaine 6,49 B\nDiscount 0,50-\nUnt 9,99 B\nLidl Plus —2,00\nTOTAL 20,96').prices).toEqual([7.48, 5.99, 7.99]);
+  });
+  it('reducere pe două rânduri sau fără text', () => {
+    expect(sumOf('Cafea 22,99 B\nEconomie Lidl Plus\n3,00\nBanane 3,99 B\n-0,50\nTOTAL 23,48').prices).toEqual([19.99, 3.49]);
+  });
+  it('reducerea cu text nu devine produs', () => {
+    expect(sumOf('Iaurt 4,99 B\nPret redus 1,00\nTOTAL 3,99').names).toEqual(['Iaurt']);
+  });
+});
+
 describe('categorizeItem', () => {
   const c = (n, rules) => categorizeItem(n, { categories: cats, rules });
   it('pune produsele pe categorii', () => {
