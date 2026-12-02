@@ -112,6 +112,13 @@ describe('bonus bani și datorii', () => {
   });
 });
 
+describe('țigări', () => {
+  const t = [{ id: 'tut', name: 'Țigări & tutun', kind: 'expense', parent_id: null, keywords: ['tigari', 'tutun', 'iqos', 'heets', 'kent', 'marlboro', 'vape'] }];
+  it('le recunoaște', () => {
+    for (const x of ['28 țigări', '30 kent', '27 heets', '45 tutun', '35 marlboro gold']) expect(parseEntry(x, { categories: t }).categoryId).toBe('tut');
+  });
+});
+
 describe('recommendations', () => {
   const now = new Date(2026, 11, 1); // 1 dec 2026
   it('free monthly averages last 3 closed months without savings', () => {

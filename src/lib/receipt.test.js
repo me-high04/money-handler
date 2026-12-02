@@ -40,7 +40,8 @@ const cats = [
   { id: 'casa', name: 'Casă & curățenie', kind: 'expense' },
   { id: 'pat', name: 'Patiserie', kind: 'expense' },
   { id: 'caf', name: 'Cafea', kind: 'expense' },
-  { id: 'anim', name: 'Animale', kind: 'expense' }
+  { id: 'anim', name: 'Animale', kind: 'expense' },
+  { id: 'tut', name: 'Țigări & tutun', kind: 'expense' }
 ];
 
 describe('parseReceipt', () => {
@@ -146,6 +147,9 @@ describe('categorizeItem', () => {
     expect(c('Gustare pentru pisici')).toBe('anim');
     expect(c('Prosop bucatarie 2st')).toBe('casa');
     expect(c('Sacosa maiou')).toBe('casa');
+    expect(c('KENT NANOTEK 20')).toBe('tut');
+    expect(c('HEETS AMBER')).toBe('tut');
+    expect(c('Tutun Pueblo 30g')).toBe('tut');
   });
   it('corecturile învățate au prioritate', () => {
     expect(c('BANANE', [{ keyword: productKey('BANANE'), category_id: 'pat' }])).toBe('pat');
