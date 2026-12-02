@@ -12,6 +12,7 @@ const MAP = {
   'Donații': { ring: '#0CA678', bg: '#C3FAE8', fg: '#087F5B' },
   'Altele': { ring: '#868E96', bg: '#E9ECEF', fg: '#495057' }
 };
+// subcategoriile își iau culoarea de la categoria-părinte (prin top()), deci nu le listăm aici
 const INCOME = { ring: '#2F9E44', bg: '#EBFBEE', fg: '#1F6E30' };
 const FALLBACK = ['#4C6EF5', '#F76707', '#12B886', '#AE3EC9', '#FD7E14', '#1098AD'];
 

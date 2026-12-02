@@ -10,6 +10,7 @@ import Transactions from './pages/Transactions.jsx';
 import Recurring from './pages/Recurring.jsx';
 import Goals from './pages/Goals.jsx';
 import Report from './pages/Report.jsx';
+import Receipt from './pages/Receipt.jsx';
 
 export default function App() {
   const [session, setSession] = useState(undefined);
@@ -35,6 +36,7 @@ export default function App() {
             <Route path="recurente" element={<Recurring />} />
             <Route path="obiective" element={<Goals />} />
             <Route path="raport" element={<Report />} />
+            <Route path="bon" element={<Receipt />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         </Routes>

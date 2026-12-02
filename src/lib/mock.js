@@ -5,7 +5,8 @@ import { monthStart, addMonths, today } from './dates.js';
 const C = (id, name, kind = 'expense', parent_id = null, keywords = [], is_savings = false) => ({ id, name, kind, parent_id, keywords, is_savings, user_id: null });
 const categories = [
   C('loc', 'Locuință'), C('chirie', 'Chirie', 'expense', 'loc', ['chirie']), C('util', 'Utilități', 'expense', 'loc', ['curent', 'gaz']),
-  C('inet', 'Internet & telefon', 'expense', 'loc', ['digi', 'internet']),
+  C('inet', 'Internet & telefon', 'expense', 'loc', ['digi', 'internet']), C('casa', 'Casă & curățenie', 'expense', 'loc', ['detergent']),
+  C('pers', 'Personal'), C('ing', 'Îngrijire', 'expense', 'pers', ['frizer']),
   C('man', 'Mâncare'), C('sup', 'Supermarket', 'expense', 'man', ['lidl', 'kaufland']), C('caf', 'Cafea', 'expense', 'man', ['cafea']),
   C('liv', 'Livrări', 'expense', 'man', ['glovo', 'bolt food']), C('rest', 'Mâncat în oraș', 'expense', 'man', ['pizza', 'kfc']),
   C('pat', 'Patiserie', 'expense', 'man', ['covrig', 'patiserie']),

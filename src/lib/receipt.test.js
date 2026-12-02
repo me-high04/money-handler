@@ -1,0 +1,86 @@
+import { describe, it, expect } from 'vitest';
+import { parseReceipt, categorizeItem, productKey } from './receipt.js';
+
+const lidl = `
+LIDL DISCOUNT S.R.L.
+Str. Exemplu nr. 10, Bucuresti
+C.I.F.: RO12345678
+LAPTE ZUZU 1.5% 1L 8,98 B
+2,000 BUC x 4,49
+PAINE TOAST 6,49 B
+BANANE 3,99 B
+SAMPON HEAD&SHOULDERS 400ML 18,99 A
+Reducere Lidl Plus -2,00
+DETERGENT ARIEL 2,4L 39,99 A
+CROISSANT CU CIOCOLATA 2,49 B
+SUBTOTAL 80,93
+TOTAL LEI 78,93
+CARD 78,93
+TVA A 19% 9,22
+02.12.2026 18:05
+`.split('\n');
+
+const kaufland = `
+KAUFLAND ROMANIA SCS
+Bon fiscal
+IAURT GRECESC
+3 x 2,99 = 8,97 B
+CAFEA BOABE LAVAZZA 1KG
+1 x 64,90 = 64,90 B
+HARTIE IGIENICA 10 ROLE
+1 x 19,49 = 19,49 A
+TOTAL 93,36
+DATA: 2026-11-30
+`.split('\n');
+
+const cats = [
+  { id: 'sup', name: 'Supermarket', kind: 'expense' },
+  { id: 'ing', name: 'Îngrijire', kind: 'expense' },
+  { id: 'casa', name: 'Casă & curățenie', kind: 'expense' },
+  { id: 'pat', name: 'Patiserie', kind: 'expense' },
+  { id: 'caf', name: 'Cafea', kind: 'expense' }
+];
+
+describe('parseReceipt', () => {
+  it('Lidl: produse, cantități, reduceri, total, dată', () => {
+    const r = parseReceipt(lidl);
+    expect(r.store).toBe('Lidl');
+    expect(r.date).toBe('2026-12-02');
+    expect(r.total).toBe(78.93);
+    expect(r.items.map((i) => i.name)).toEqual([
+      'LAPTE ZUZU 1.5% 1L', 'PAINE TOAST', 'BANANE', 'SAMPON HEAD&SHOULDERS 400ML', 'DETERGENT ARIEL 2,4L', 'CROISSANT CU CIOCOLATA'
+    ]);
+    expect(r.items[0]).toMatchObject({ qty: 2, price: 8.98 });
+    expect(r.items[3].price).toBe(16.99); // 18,99 − 2,00 reducere
+    const sum = r.items.reduce((a, i) => a + i.price, 0);
+    expect(Math.round(sum * 100) / 100).toBe(78.93);
+  });
+
+  it('Kaufland: nume pe un rând, cantitate × preț pe următorul', () => {
+    const r = parseReceipt(kaufland);
+    expect(r.store).toBe('Kaufland');
+    expect(r.date).toBe('2026-11-30');
+    expect(r.total).toBe(93.36);
+    expect(r.items).toEqual([
+      { name: 'IAURT GRECESC', qty: 3, price: 8.97 },
+      { name: 'CAFEA BOABE LAVAZZA 1KG', qty: 1, price: 64.9 },
+      { name: 'HARTIE IGIENICA 10 ROLE', qty: 1, price: 19.49 }
+    ]);
+  });
+});
+
+describe('categorizeItem', () => {
+  const c = (n, rules) => categorizeItem(n, { categories: cats, rules });
+  it('pune produsele pe categorii', () => {
+    expect(c('LAPTE ZUZU 1.5% 1L')).toBe('sup');
+    expect(c('SAMPON HEAD&SHOULDERS 400ML')).toBe('ing');
+    expect(c('DETERGENT ARIEL 2,4L')).toBe('casa');
+    expect(c('HARTIE IGIENICA 10 ROLE')).toBe('casa');
+    expect(c('CROISSANT CU CIOCOLATA')).toBe('pat');
+    expect(c('CAFEA BOABE LAVAZZA 1KG')).toBe('caf');
+  });
+  it('corecturile învățate au prioritate', () => {
+    expect(c('BANANE', [{ keyword: productKey('BANANE'), category_id: 'pat' }])).toBe('pat');
+    expect(productKey('LAPTE ZUZU 1.5% 1L')).toBe('lapte zuzu');
+  });
+});

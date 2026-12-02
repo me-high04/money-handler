@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useData } from '../context.jsx';
 import { api } from '../lib/api.js';
 import { parseEntry, learnKeyword, normalize } from '../lib/parser.js';
@@ -121,6 +122,7 @@ export default function QuickAdd({ title = 'Ce ai mai cheltuit?', autoFocus = fa
         </div>
       )}
 
+      {!text && <Link to="/bon" className="small" style={{ fontWeight: 700, color: 'var(--blue-ink)', alignSelf: 'flex-start', padding: '4px 0' }}>Ai un bon digital? Încarcă PDF-ul ›</Link>}
       {msg && <div className={msg.ok ? 'tip ok' : 'err'}>{msg.text}</div>}
     </form>
   );

@@ -1,0 +1,162 @@
+// Citirea unui bon fiscal digital (PDF sau text), fără AI.
+// Bonurile fiscale românești au o formă standard: produs + preț pe rând, cantități „2 x 4,49”,
+// reduceri cu minus, apoi TOTAL. Parserul de mai jos e tolerant la variațiile dintre magazine.
+import { normalize } from './parser.js';
+
+const MONEY = '-?\\d{1,5}(?:[.,]\\d{3})*[.,]\\d{2}';
+const toNum = (s) => {
+  let v = String(s).trim();
+  // 1.234,56 sau 1,234.56 → 1234.56
+  if (/[.,]\d{3}[.,]\d{2}$/.test(v)) v = v.replace(/[.,](?=\d{3}[.,])/g, '');
+  return Number(v.replace(',', '.'));
+};
+
+// Rânduri care nu sunt produse
+const SKIP = [
+  /^sub\s*total/i, /^total/i, /\btva\b/i, /^card\b/i, /numerar/i, /^rest\b/i, /bon\s*fiscal/i, /\bc\.?\s*i\.?\s*f\b/i,
+  /cod\s*fiscal/i, /^nr\.?\s/i, /^data\b/i, /^ora\b/i, /^casa\b/i, /casier/i, /^id\s*unic/i, /^z\s*:/i, /^bf\b/i,
+  /^plata/i, /^achitat/i, /^tranzac/i, /^aut/i, /^mastercard|^visa|^maestro/i, /^puncte/i, /^economis/i,
+  /^str\.|^strada|^sos\.|^bd\.|^bulevardul|^jud\.|^municipiul|^sector/i, /^reg\.?\s*com/i, /^j\d{2}\//i
+];
+const DISCOUNT = /(discount|reducere|redus|promo|cupon|voucher|lidl plus|card client)/i;
+
+const STORES = [
+  ['lidl', 'Lidl'], ['kaufland', 'Kaufland'], ['mega image', 'Mega Image'], ['carrefour', 'Carrefour'], ['profi', 'Profi'],
+  ['penny', 'Penny'], ['auchan', 'Auchan'], ['cora', 'Cora'], ['selgros', 'Selgros'], ['metro', 'Metro'], ['dm drogerie', 'dm'],
+  ['la doi pasi', 'La doi pași'], ['annabella', 'Annabella'], ['freshful', 'Freshful'], ['sezamo', 'Sezamo'], ['emag', 'eMAG'],
+  ['catena', 'Catena'], ['dona', 'Dona'], ['sensiblu', 'Sensiblu'], ['help net', 'Help Net'], ['dedeman', 'Dedeman'], ['ikea', 'IKEA']
+];
+
+/** Rândurile de text dintr-un PDF, reconstruite după poziția pe pagină. */
+export async function extractPdfLines(file) {
+  const pdfjs = await import('pdfjs-dist');
+  const worker = (await import('pdfjs-dist/build/pdf.worker.min.mjs?url')).default;
+  pdfjs.GlobalWorkerOptions.workerSrc = worker;
+  const doc = await pdfjs.getDocument({ data: await file.arrayBuffer() }).promise;
+  const lines = [];
+  for (let p = 1; p <= doc.numPages; p++) {
+    const page = await doc.getPage(p);
+    const { items } = await page.getTextContent();
+    // grupează bucățile de text cu același y (toleranță 2pt), apoi le ordonează pe x
+    const rows = [];
+    for (const it of items) {
+      if (!it.str.trim()) continue;
+      const y = it.transform[5], x = it.transform[4];
+      let row = rows.find((r) => Math.abs(r.y - y) < 2.5);
+      if (!row) rows.push((row = { y, parts: [] }));
+      row.parts.push({ x, s: it.str });
+    }
+    rows.sort((a, b) => b.y - a.y);
+    for (const r of rows) lines.push(r.parts.sort((a, b) => a.x - b.x).map((q) => q.s).join(' ').replace(/\s+/g, ' ').trim());
+  }
+  return lines;
+}
+
+/**
+ * @param {string[]} lines
+ * @returns {{store: string|null, date: string|null, total: number|null, items: {name: string, qty: number, price: number}[]}}
+ */
+export function parseReceipt(lines) {
+  const clean = lines.map((l) => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
+  const all = normalize(clean.join(' '));
+
+  const store = STORES.find(([k]) => all.includes(k))?.[1] || null;
+
+  let date = null;
+  for (const l of clean) {
+    const m = l.match(/\b(\d{2})[./-](\d{2})[./-](\d{4})\b/) || l.match(/\b(\d{4})[./-](\d{2})[./-](\d{2})\b/);
+    if (m) {
+      date = m[1].length === 4 ? `${m[1]}-${m[2]}-${m[3]}` : `${m[3]}-${m[2]}-${m[1]}`;
+      break;
+    }
+  }
+
+  let total = null;
+  for (const l of clean) {
+    if (/^\s*sub\s*total/i.test(l) || /total\s*tva/i.test(l)) continue;
+    const m = l.match(new RegExp(`^\\s*total\\b[^\\d-]*(${MONEY})`, 'i'));
+    if (m) { total = toNum(m[1]); break; }
+  }
+
+  const items = [];
+  let pendingName = null; // nume fără preț pe același rând (prețul vine pe rândul următor)
+  let pendingQty = null; // „2.000 BUC x 4,49” deasupra numelui
+  const qtyRe = new RegExp(`^(\\d+(?:[.,]\\d{1,3})?)\\s*(?:buc|bc|kg|g|l|ml|pcs|x)?\\.?\\s*[x*]\\s*(${MONEY})(?:\\s*=?\\s*(${MONEY}))?\\s*[A-Ea-e]?$`, 'i');
+  const itemRe = new RegExp(`^(.*?\\p{L}.*?)\\s+(${MONEY})\\s*(?:[A-Ea-e]|lei)?$`, 'u');
+
+  for (let i = 0; i < clean.length; i++) {
+    const l = clean[i];
+    if (/^\s*total\b/i.test(l) && !/total\s*tva/i.test(l)) break; // după TOTAL nu mai sunt produse
+
+    const q = l.match(qtyRe);
+    if (q) {
+      const qty = toNum(q[1]);
+      const lineTotal = q[3] ? toNum(q[3]) : Math.round(qty * toNum(q[2]) * 100) / 100;
+      const last = items[items.length - 1];
+      if (pendingName) { items.push({ name: pendingName, qty, price: lineTotal }); pendingName = null; }
+      else if (last && last.qty === 1 && Math.abs(last.price - lineTotal) < 0.011) last.qty = qty; // cantitatea vine sub produs
+      else pendingQty = { qty, lineTotal };
+      continue;
+    }
+    if (SKIP.some((r) => r.test(l))) { pendingName = null; continue; }
+
+    const m = l.match(itemRe);
+    if (m) {
+      const name = m[1].replace(/\s+\d+[.,]?\d*\s*(x|buc)?\s*$/i, '').trim();
+      const price = toNum(m[2]);
+      if (price < 0 || DISCOUNT.test(name)) {
+        // reducere → se scade din produsul de deasupra
+        const last = items[items.length - 1];
+        if (last) last.price = Math.round((last.price - Math.abs(price)) * 100) / 100;
+        pendingName = null;
+        continue;
+      }
+      items.push({ name, qty: pendingQty?.qty || 1, price: pendingQty && Math.abs(pendingQty.lineTotal - price) > 0.01 ? pendingQty.lineTotal : price });
+      pendingQty = null;
+      pendingName = null;
+      continue;
+    }
+    // rând doar cu text: poate fi numele unui produs cu prețul pe rândul următor
+    if (/\p{L}{3,}/u.test(l) && l.length < 60 && items.length + (pendingName ? 1 : 0) >= 0 && i > 0) pendingName = l;
+  }
+
+  return { store, date, total, items: items.filter((it) => it.price > 0) };
+}
+
+// ---------- Categorisirea produselor ----------
+// Dicționar de produse → subcategorie. Ce nu se potrivește rămâne la Supermarket.
+const PRODUCTS = {
+  'Îngrijire': ['sampon', 'gel de dus', 'gel dus', 'sapun', 'pasta de dinti', 'pasta dinti', 'periuta', 'apa de gura', 'deodorant', 'antiperspirant', 'crema', 'lotiune', 'balsam de par', 'balsam par', 'masca par', 'lame', 'aparat de ras', 'aparat ras', 'spuma de ras', 'spuma ras', 'gel de ras', 'servetele umede', 'absorbante', 'tampoane', 'dischete', 'betisoare', 'parfum', 'fond de ten', 'rimel', 'ruj', 'oja', 'nivea', 'dove', 'colgate', 'gillette', 'garnier', 'rexona', 'head shoulders', 'palmolive', 'elmex', 'sensodyne', 'axe', 'old spice', 'cien', 'balea'],
+  'Casă & curățenie': ['detergent', 'balsam rufe', 'balsam de rufe', 'ariel', 'persil', 'lenor', 'perwoll', 'fairy', 'domestos', 'cif', 'clor', 'bref', 'solutie', 'spray curatat', 'bureti', 'burete', 'laveta', 'lavete', 'saci menaj', 'saci gunoi', 'saci de gunoi', 'hartie igienica', 'prosoape hartie', 'prosop hartie', 'servetele', 'folie', 'hartie de copt', 'pungi', 'punga', 'bec', 'becuri', 'baterii', 'lumanari', 'odorizant', 'mr proper', 'vanish', 'calgon', 'finish', 'tablete vase', 'sare vase', 'w5', 'formil'],
+  'Farmacie': ['vitamine', 'vitamina', 'paracetamol', 'nurofen', 'ibuprofen', 'plasturi', 'magneziu', 'algocalmin', 'strepsils', 'colebil'],
+  'Patiserie': ['croissant', 'covrig', 'covrigi', 'placinta', 'merdenea', 'gogoasa', 'strudel', 'pateu cu', 'saratele', 'corn cu', 'cornulet'],
+  'Cafea': ['cafea', 'espresso', 'capsule', 'nescafe', 'jacobs', 'lavazza', 'doncafe', 'tchibo', 'illy']
+};
+
+/**
+ * Alege categoria unui produs de pe bon: reguli învățate → dicționar → Supermarket.
+ * @returns {string|null} id-ul categoriei
+ */
+export function categorizeItem(name, { categories = [], rules = [] } = {}) {
+  const n = normalize(name).replace(/\d+([.,]\d+)?\s*(%|g|kg|l|ml|buc)?/g, ' ').replace(/\s+/g, ' ').trim();
+  const padded = ` ${n} `;
+  const has = (kw) => padded.includes(` ${kw} `) || (kw.length >= 4 && !kw.includes(' ') && n.split(' ').some((w) => w.startsWith(kw)));
+
+  const learned = [...rules].sort((a, b) => b.keyword.length - a.keyword.length).find((r) => has(normalize(r.keyword)));
+  if (learned && categories.some((c) => c.id === learned.category_id)) return learned.category_id;
+
+  const byName = (nm) => categories.find((c) => c.name === nm && c.kind === 'expense')?.id;
+  for (const [cat, kws] of Object.entries(PRODUCTS)) {
+    if (kws.some((k) => has(k))) {
+      const id = byName(cat);
+      if (id) return id;
+    }
+  }
+  return byName('Supermarket') || null;
+}
+
+/** Cheia pe care o învățăm când corectezi categoria unui produs: numele fără cantități. */
+export function productKey(name) {
+  const k = normalize(name).replace(/\d+([.,]\d+)?\s*(%|g|kg|l|ml|buc)?/g, ' ').replace(/\s+/g, ' ').trim();
+  return k.split(' ').slice(0, 3).join(' ') || null;
+}

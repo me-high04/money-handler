@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { NavLink, Outlet } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { supabase } from '../supabase.js';
 import { useData } from '../context.jsx';
 import QuickAdd from './QuickAdd.jsx';
@@ -34,6 +34,8 @@ export function TopBar({ title, hello, left }) {
 
 export default function Layout() {
   const [sheet, setSheet] = useState(false);
+  const { pathname } = useLocation();
+  useEffect(() => { setSheet(false); }, [pathname]);
   const { error } = useData();
   return (
     <>
