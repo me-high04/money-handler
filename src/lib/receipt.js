@@ -52,12 +52,52 @@ export async function extractPdfLines(file) {
   return lines;
 }
 
+/** Rândurile de text dintr-o imagine (PNG/JPG din Lidl Plus etc.), cu OCR local în browser. */
+export async function extractImageLines(file, onProgress) {
+  const { createWorker } = await import('tesseract.js');
+  const base = `${window.location.origin}/ocr`;
+  const worker = await createWorker('ron', 1, {
+    workerPath: `${base}/worker.min.js`,
+    corePath: base,
+    langPath: base,
+    logger: (m) => m.status === 'recognizing text' && onProgress?.(Math.round(m.progress * 100))
+  });
+  try {
+    const img = await prepareImage(file);
+    const { data } = await worker.recognize(img);
+    return data.text.split('\n').map((l) => l.trim()).filter(Boolean);
+  } finally {
+    await worker.terminate();
+  }
+}
+
+// Doar imaginile foarte mici le mărim; un bon din aplicație e deja curat și se citește cel mai bine așa cum e.
+async function prepareImage(file) {
+  const bmp = await createImageBitmap(file);
+  if (bmp.width >= 600) return file;
+  const scale = 600 / bmp.width;
+  const c = document.createElement('canvas');
+  c.width = Math.round(bmp.width * scale);
+  c.height = Math.round(bmp.height * scale);
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, c.width, c.height);
+  ctx.drawImage(bmp, 0, 0, c.width, c.height);
+  return c;
+}
+
 /**
  * @param {string[]} lines
  * @returns {{store: string|null, date: string|null, total: number|null, items: {name: string, qty: number, price: number}[]}}
  */
 export function parseReceipt(lines) {
-  const clean = lines.map((l) => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
+  const clean = lines
+    .map((l) => l.replace(/\s+/g, ' ').trim()
+      // OCR: „8, 98” → „8,98”; „O” în loc de 0 în prețuri
+      .replace(/(\d)\s*([.,])\s+(\d{2})\b/g, '$1$2$3')
+      .replace(/(\d[.,]\d)[Oo]\b/g, '$10')
+      .replace(/\b[Oo]([.,]\d{2})\b/g, '0$1'))
+    .filter(Boolean);
   const all = normalize(clean.join(' '));
 
   const store = STORES.find(([k]) => all.includes(k))?.[1] || null;

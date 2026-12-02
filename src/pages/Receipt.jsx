@@ -4,7 +4,7 @@ import { TopBar } from '../components/Layout.jsx';
 import CategoryPicker from '../components/CategoryPicker.jsx';
 import { useData } from '../context.jsx';
 import { api } from '../lib/api.js';
-import { extractPdfLines, parseReceipt, categorizeItem, productKey } from '../lib/receipt.js';
+import { extractPdfLines, extractImageLines, parseReceipt, categorizeItem, productKey } from '../lib/receipt.js';
 import { today } from '../lib/dates.js';
 import { lei } from '../lib/format.js';
 import { catColors } from '../lib/colors.js';
@@ -16,6 +16,7 @@ export default function Receipt() {
   const { categories, rules, label, top, refresh, reloadRefs } = useData();
   const [bon, setBon] = useState(null); // { store, date, total, items: [{ name, qty, price, categoryId, changed }] }
   const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState(null);
   const [msg, setMsg] = useState(null);
   const [picking, setPicking] = useState(null); // index produs
   const [pasting, setPasting] = useState(false);
@@ -24,7 +25,7 @@ export default function Receipt() {
 
   const load = (parsed) => {
     if (!parsed.items.length) {
-      setMsg({ ok: false, text: 'N-am găsit produse pe bon. Dacă e un bon scanat (poză în PDF), nu are text de citit. Trimite-i lui Claude bonul ca să adaptăm citirea.' });
+      setMsg({ ok: false, text: 'N-am găsit produse pe bon. Trimite-i lui Claude bonul ca să adaptăm citirea pe formatul lui.' });
       return;
     }
     setBon({
@@ -40,9 +41,13 @@ export default function Receipt() {
     const f = e.target.files?.[0];
     if (!f) return;
     setBusy(true); setMsg(null);
-    try { load(parseReceipt(await extractPdfLines(f))); }
+    try {
+      const isPdf = f.type === 'application/pdf' || /\.pdf$/i.test(f.name);
+      const lines = isPdf ? await extractPdfLines(f) : await extractImageLines(f, setProgress);
+      load(parseReceipt(lines));
+    }
     catch (err) { setMsg({ ok: false, text: `Nu am putut citi PDF-ul: ${err.message}` }); }
-    finally { setBusy(false); e.target.value = ''; }
+    finally { setBusy(false); setProgress(null); e.target.value = ''; }
   };
 
   const sum = bon ? round2(bon.items.reduce((a, i) => a + Number(i.price || 0), 0)) : 0;
@@ -102,9 +107,9 @@ export default function Receipt() {
 
       {!bon && (
         <section className="card stack">
-          <input ref={fileRef} type="file" accept="application/pdf,.pdf" onChange={onFile} style={{ display: 'none' }} />
+          <input ref={fileRef} type="file" accept="application/pdf,.pdf,image/png,image/jpeg,image/webp" onChange={onFile} style={{ display: 'none' }} />
           <button type="button" className="dashed" style={{ height: 120, fontSize: 17 }} disabled={busy} onClick={() => fileRef.current?.click()}>
-            {busy ? 'Citesc bonul…' : '+ Încarcă bonul (PDF)'}
+            {busy ? `Citesc bonul…${progress != null ? ` ${progress}%` : ''}` : '+ Încarcă bonul (PDF sau imagine)'}
           </button>
           <div className="small muted">Bonul rămâne la tine în telefon: îl citesc direct aici, nu-l trimit nicăieri. În aplicație se salvează doar sumele pe categorii.</div>
           {!pasting && <button type="button" className="chip" style={{ alignSelf: 'flex-start' }} onClick={() => setPasting(true)}>Am bonul ca text (din email)</button>}

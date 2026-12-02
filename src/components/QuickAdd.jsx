@@ -122,7 +122,7 @@ export default function QuickAdd({ title = 'Ce ai mai cheltuit?', autoFocus = fa
         </div>
       )}
 
-      {!text && <Link to="/bon" className="small" style={{ fontWeight: 700, color: 'var(--blue-ink)', alignSelf: 'flex-start', padding: '4px 0' }}>Ai un bon digital? Încarcă PDF-ul ›</Link>}
+      {!text && <Link to="/bon" className="small" style={{ fontWeight: 700, color: 'var(--blue-ink)', alignSelf: 'flex-start', padding: '4px 0' }}>Ai un bon digital? Încarcă-l (PDF sau PNG) ›</Link>}
       {msg && <div className={msg.ok ? 'tip ok' : 'err'}>{msg.text}</div>}
     </form>
   );
