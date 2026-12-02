@@ -9,7 +9,7 @@ export default class ErrorBoundary extends Component {
     if (!this.state.error) return this.props.children;
     return (
       <div className="card stack" style={{ maxWidth: 520, margin: '40px auto' }}>
-        <h2>Ceva n-a mers cum trebuie</h2>
+        <h2>Ceva n‑a mers cum trebuie</h2>
         <div className="muted small">{String(this.state.error.message || this.state.error)}</div>
         <button type="button" className="btn blue" onClick={() => window.location.reload()}>Reîncarcă</button>
       </div>

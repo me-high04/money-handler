@@ -6,6 +6,7 @@ import { api } from '../lib/api.js';
 import { monthStart, addMonths, dayLabel } from '../lib/dates.js';
 import { lei, leiR, pct } from '../lib/format.js';
 import { catColors } from '../lib/colors.js';
+import Fit from '../components/Fit.jsx';
 
 const PEOPLE = ['#3B5BDB', '#E8590C', '#0CA678', '#AE3EC9', '#1098AD', '#F59F00'];
 
@@ -33,7 +34,7 @@ function Setup({ email, onDone }) {
         <h2>Cheltuieli comune pentru casă</h2>
         <div className="muted" style={{ fontSize: '0.9375rem', lineHeight: 1.5 }}>
           Dacă stai cu cineva, vedeți împreună cât ați cheltuit pe <b style={{ color: 'var(--ink)' }}>Supermarket</b> și <b style={{ color: 'var(--ink)' }}>Casă & curățenie</b>.
-          Fiecare își trece cheltuielile în contul lui, ca până acum. Restul (cafea, ieșiri, abonamente) rămâne personal și nu-l vede nimeni.
+          Fiecare își trece cheltuielile în contul lui, ca până acum. Restul (cafea, ieșiri, abonamente) rămâne personal și nu‑l vede nimeni.
         </div>
         {!mode && (
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
@@ -52,7 +53,7 @@ function Setup({ email, onDone }) {
             <button className="btn" disabled={busy} style={{ flex: '1 1 160px' }}>{mode === 'create' ? 'Creează' : 'Intră'}</button>
             <button type="button" className="btn ghost" onClick={() => { setMode(null); setErr(null); }}>Înapoi</button>
           </div>
-          {err && <div className="err">{err}</div>}
+          {err && <div className="err" role="alert">{err}</div>}
         </form>
       )}
     </>
@@ -71,7 +72,7 @@ export default function Shared({ user }) {
   );
 
   if (hh.loading && !hh.data) return (<><TopBar title="Comun" hello="Se încarcă…" /><div className="reserve" /></>);
-  if (hh.error) return (<><TopBar title="Comun" /><div className="err">{hh.error}</div></>);
+  if (hh.error) return (<><TopBar title="Comun" /><div className="err" role="alert">{hh.error}</div></>);
   if (!hh.data) return (<><TopBar title="Comun" /><Setup email={user.email} onDone={refresh} /></>);
 
   const h = hh.data;
@@ -101,21 +102,21 @@ export default function Shared({ user }) {
       <div className="row">
         <section className="hero side">
           <div className="label">Cheltuit împreună pe casă</div>
-          <div className="big">{leiR(total)}</div>
+          <Fit as="div" className="big" size="clamp(1.9rem, 6vw + 0.75rem, 3.25rem)" text={leiR(total)} />
           <div className="label" style={{ minHeight: '2.6em' }}>{diffPct == null ? ' ' : `${diffPct > 0 ? '+' : diffPct < 0 ? '−' : ''}${Math.abs(diffPct)}% față de luna trecută (${leiR(prevTotal)})`}</div>
         </section>
         <section className="card grow stack">
           <h2>Cine cât a cheltuit</h2>
           {byPerson.map((p) => (
             <div key={p.user_id}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, fontSize: '0.9375rem' }}>
-                <span className="ellipsis"><b>{p.display_name}</b>{p.user_id === user.id ? ' (tu)' : ''}</span>
-                <span className="nowrap"><b>{lei(p.total)}</b> <span className="small muted">{pct(p.total, total)}%</span></span>
+              <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: '0.25rem 0.625rem', fontSize: '0.9375rem' }}>
+                <span className="ellipsis" style={{ flex: '1 1 8rem' }}><b>{p.display_name}</b>{p.user_id === user.id ? ' (tu)' : ''}</span>
+                <span style={{ marginLeft: 'auto', textAlign: 'right' }}><b className="money">{lei(p.total)}</b> <span className="small muted nowrap">{pct(p.total, total)}%</span></span>
               </div>
               <div className="bar" style={{ marginTop: 6 }}><div style={{ width: `${pct(p.total, total)}%`, background: colorOf(p.user_id) }} /></div>
             </div>
           ))}
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, marginTop: 4 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.375rem', marginTop: 4 }}>
             {byCat.map((c) => {
               const cat = categories.find((x) => x.id === c.id);
               const parent = categories.find((x) => x.id === cat?.parent_id);
@@ -146,9 +147,9 @@ export default function Shared({ user }) {
       </section>
 
       <section className="card" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 14 }}>
-        <div style={{ minWidth: 0 }}>
+        <div style={{ minWidth: 0, flex: '1 1 14rem' }}>
           <div className="small muted">Cod de invitație · îl dai celui cu care stai, el îl scrie la „Comun → Am primit un cod”</div>
-          <div style={{ fontSize: '1.75rem', fontWeight: 700, letterSpacing: 6 }}>{h.code}</div>
+          <div className="fit-box"><Fit as="div" size="1.75rem" style={{ fontWeight: 700, letterSpacing: '0.2em', '--len': 9 }} text={h.code} /></div>
           <div className="small muted">{h.members.map((m) => m.display_name).join(', ')}</div>
         </div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>

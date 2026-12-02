@@ -25,7 +25,7 @@ export default function Receipt() {
 
   const load = (parsed) => {
     if (!parsed.items.length) {
-      setMsg({ ok: false, text: 'N-am găsit produse pe bon. Trimite-i lui Claude bonul ca să adaptăm citirea pe formatul lui.' });
+      setMsg({ ok: false, text: 'N‑am găsit produse pe bon. Trimite-i lui Claude bonul ca să adaptăm citirea pe formatul lui.' });
       return;
     }
     setBon({
@@ -74,7 +74,10 @@ export default function Receipt() {
     setBon((b) => ({ ...b, items: [...b.items, { name: 'Diferență față de totalul bonului', qty: 1, price: diff, categoryId: sup, changed: false }] }));
   };
 
+  const savingRef = useRef(false);
   const save = async () => {
+    if (savingRef.current) return;
+    savingRef.current = true;
     setBusy(true); setMsg(null);
     try {
       for (const it of bon.items.filter((x) => x.changed && x.categoryId)) {
@@ -100,7 +103,7 @@ export default function Receipt() {
       reloadRefs();
     } catch (err) {
       setMsg({ ok: false, text: err.message });
-    } finally { setBusy(false); }
+    } finally { savingRef.current = false; setBusy(false); }
   };
 
   return (
@@ -113,7 +116,7 @@ export default function Receipt() {
           <button type="button" className="dashed" style={{ minHeight: '7.5rem', fontSize: '1.0625rem' }} disabled={busy} onClick={() => fileRef.current?.click()}>
             {busy ? `Citesc bonul…${progress != null ? ` ${progress}%` : ''}` : '+ Încarcă bonul (PDF sau imagine)'}
           </button>
-          <div className="small muted">Bonul rămâne la tine în telefon: îl citesc direct aici, nu-l trimit nicăieri. În aplicație se salvează doar sumele pe categorii.</div>
+          <div className="small muted">Bonul rămâne la tine în telefon: îl citesc direct aici, nu‑l trimit nicăieri. În aplicație se salvează doar sumele pe categorii.</div>
           {!pasting && <button type="button" className="chip" style={{ alignSelf: 'flex-start' }} onClick={() => setPasting(true)}>Am bonul ca text (din email)</button>}
           {pasting && (
             <div className="stack" style={{ gap: 8 }}>
@@ -126,7 +129,7 @@ export default function Receipt() {
         </section>
       )}
 
-      {msg && <div className={msg.ok ? 'tip ok' : 'err'}>{msg.text} {msg.ok && <Link to="/tranzactii" style={{ fontWeight: 700 }}>Vezi în Tranzacții ›</Link>}</div>}
+      {msg && <div className={msg.ok ? 'tip ok' : 'err'} role={msg.ok ? 'status' : 'alert'}>{msg.text} {msg.ok && <Link to="/tranzactii" style={{ fontWeight: 700 }}>Vezi în Tranzacții ›</Link>}</div>}
 
       {bon && (
         <div className="row" style={{ alignItems: 'flex-start' }}>

@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { supabase } from '../supabase.js';
 import { useData } from '../context.jsx';
 import QuickAdd from './QuickAdd.jsx';
+import Dialog from './Dialog.jsx';
 
 const LINKS = [
   ['/', 'Acasă'],
@@ -35,14 +36,26 @@ export function TopBar({ title, hello, left }) {
 
 export default function Layout() {
   const [sheet, setSheet] = useState(false);
+  const closeSheet = useCallback(() => setSheet(false), []);
   const { pathname } = useLocation();
-  useEffect(() => { setSheet(false); }, [pathname]);
+  // la schimbarea paginii: închide fereastra și du-te sus
+  useEffect(() => { setSheet(false); window.scrollTo(0, 0); }, [pathname]);
+  // tastatura pe telefon: ascunde bara de jos cât scrii într-un câmp
+  useEffect(() => {
+    const isField = (el) => el && (el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || (el.tagName === 'INPUT' && !['checkbox', 'radio', 'button', 'submit', 'file'].includes(el.type)));
+    let t;
+    const on = (e) => { if (isField(e.target)) { clearTimeout(t); document.body.classList.add('kbd-open'); } };
+    const off = () => { clearTimeout(t); t = setTimeout(() => { if (!isField(document.activeElement)) document.body.classList.remove('kbd-open'); }, 120); };
+    document.addEventListener('focusin', on);
+    document.addEventListener('focusout', off);
+    return () => { document.removeEventListener('focusin', on); document.removeEventListener('focusout', off); clearTimeout(t); };
+  }, []);
   const { error } = useData();
   return (
     <>
       <main className="shell">
         {error && (
-          <div className="err">
+          <div className="err" role="alert">
             Nu mă pot conecta la date: {error}. Dacă scrie ceva de „schema”, verifică în Supabase că `money` e la Exposed schemas.
           </div>
         )}
@@ -56,12 +69,9 @@ export default function Layout() {
         <NavLink to="/raport" className={({ isActive }) => (isActive ? 'active' : '')}>Raport</NavLink>
       </nav>
       {sheet && (
-        <div className="sheet-backdrop" onClick={(e) => e.target === e.currentTarget && setSheet(false)}>
-          <div className="sheet">
-            <QuickAdd title="Adaugă rapid" autoFocus showFrequent onDone={() => setTimeout(() => setSheet(false), 700)} />
-            <button type="button" className="btn ghost" style={{ width: '100%', marginTop: 12 }} onClick={() => setSheet(false)}>Închide</button>
-          </div>
-        </div>
+        <Dialog title="Adaugă rapid" onClose={closeSheet}>
+          <QuickAdd bare title="Ce ai mai cheltuit sau încasat?" autoFocus showFrequent onDone={() => setTimeout(closeSheet, 700)} />
+        </Dialog>
       )}
     </>
   );

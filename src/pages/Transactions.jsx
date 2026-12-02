@@ -68,12 +68,12 @@ export default function Transactions() {
         <b style={{ color: 'var(--blue-ink)', fontSize: '1.25rem' }}>›</b>
       </Link>
       <div className="desktop-only"><QuickAdd title="Adaugă" showFrequent={false} /></div>
-      {error && <div className="err">{error}</div>}
+      {error && <div className="err" role="alert">{error}</div>}
       <div className="row" style={{ alignItems: 'flex-start' }}>
         <section className={`card grow stack ${data ? '' : 'reserve'}`}>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', justifyContent: 'space-between' }}>
             <MonthSwitch month={month} setMonth={setMonth} />
-            <input aria-label="Caută" type="search" className="input" placeholder="Caută…" style={{ maxWidth: 220, borderRadius: 999 }} value={q} onChange={(e) => setQ(e.target.value)} />
+            <input aria-label="Caută" enterKeyHint="search" autoCapitalize="off" type="search" className="input" placeholder="Caută…" style={{ maxWidth: 220, borderRadius: 999 }} value={q} onChange={(e) => setQ(e.target.value)} />
           </div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
             {FILTERS.map(([k, l]) => (
@@ -84,7 +84,7 @@ export default function Transactions() {
             {unknown.length > 0 && (
         <button type="button" className="mobile-only tip warn" style={{ border: 0, textAlign: 'left' }}
           onClick={() => { setOpen(unknown[0].id); setFixing(unknown[0]); }}>
-          <b>„{unknown[0].note || unknown[0].raw_text}”</b> n-a fost recunoscut. Alege categoria ›
+          <b>„{unknown[0].note || unknown[0].raw_text}”</b> n‑a fost recunoscut. Alege categoria ›
         </button>
       )}
           {data && days.length === 0 && <div className="empty">Nicio tranzacție aici încă.</div>}
@@ -106,7 +106,7 @@ export default function Transactions() {
                           <div className="name">
                             <span className="ellipsis">{t.note || label(t.category_id)}</span>
                           </div>
-                          <div className="small muted" style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
+                          <div className="small muted" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.25rem 0.375rem', minWidth: 0 }}>
                             <span className="ellipsis">{label(t.category_id)}</span>
                             {t.source === 'recurring' && <span className="tag">recurent</span>}
                             {!t.category_id && !t.paid_from_goal && <span className="tag warn">de verificat</span>}
@@ -146,7 +146,7 @@ export default function Transactions() {
             <section className="card stack">
               <h2 style={{ fontSize: '1rem' }}>De verificat</h2>
               <div className="muted" style={{ fontSize: '0.875rem' }}>
-                <b style={{ color: 'var(--ink)' }}>„{unknown[0].note || unknown[0].raw_text}”</b> n-a fost recunoscut. Unde îl pun?
+                <b style={{ color: 'var(--ink)' }}>„{unknown[0].note || unknown[0].raw_text}”</b> n‑a fost recunoscut. Unde îl pun?
               </div>
               <CategoryPicker kind={unknown[0].type} onPick={(c) => setCategory(unknown[0], c)} />
               <div className="small muted">Țin minte alegerea pentru data viitoare.</div>

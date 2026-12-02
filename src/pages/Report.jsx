@@ -10,7 +10,7 @@ import { catColors } from '../lib/colors.js';
 export default function Report() {
   const [month, setMonth] = useState(monthStart());
   const m = useMonth(month);
-  if (!m.cur) return (<><TopBar title="Raport" />{m.error ? <div className="err">{m.error}</div> : <div className="empty">Se încarcă…</div>}</>);
+  if (!m.cur) return (<><TopBar title="Raport" />{m.error ? <div className="err" role="alert">{m.error}</div> : <div className="empty">Se încarcă…</div>}</>);
 
   const { cur, last, six, catsNow, change } = m;
   const income = Number(cur.income), spent = Number(cur.expenses), saved = Number(cur.savings);
@@ -55,7 +55,7 @@ export default function Report() {
             ))}
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, minmax(0, 1fr))', gap: 12, textAlign: 'center' }} className="small muted">
-            {six.map((s) => <div key={s.month}>{monthShort(s.month)}</div>)}
+            {six.map((s) => <div key={s.month} className="axis-label">{monthShort(s.month)}</div>)}
           </div>
         </section>
         <section className="dark side">
@@ -73,7 +73,7 @@ export default function Report() {
 
       <section className="card" style={{ display: 'flex', flexWrap: 'wrap', gap: 32, alignItems: 'center' }}>
         <div style={{ flex: '0 1 auto' }}><CategoryDonut cats={catsNow} total={spent} size={180} compact /></div>
-        <div style={{ flex: '1 1 420px', minWidth: 0 }}>
+        <div className="table-wrap" style={{ flex: '1 1 420px', minWidth: 0 }}>
           <div className="table-row small muted" style={{ fontSize: '0.8125rem' }}><span>Categorie</span><span>{monthShort(month)}</span><span className="hide-sm">Luna trecută</span><span>Diferență</span></div>
           {rows.length === 0 && <div className="empty">Nimic de comparat încă.</div>}
           {rows.map((r) => (
@@ -83,7 +83,7 @@ export default function Report() {
               <b>{num(r.now)}</b>
               <span className="muted hide-sm">{num(r.prev)}</span>
               <b style={{ color: r.diff > 0 ? '#B35100' : r.diff < 0 ? 'var(--green)' : 'var(--muted)' }}>
-                {r.pct == null ? (r.now ? 'nou' : '0') : `${r.pct > 0 ? '+' : r.pct < 0 ? '−' : ''}${Math.abs(r.pct)}%`}
+                {r.pct == null ? (r.now ? 'nou' : '0') : Math.abs(r.pct) > 999 ? (r.pct > 0 ? '>+999%' : '<−999%') : `${r.pct > 0 ? '+' : r.pct < 0 ? '−' : ''}${Math.abs(r.pct)}%`}
               </b>
             </div>
             {m.subsOf(r.category).map((sr) => {
@@ -95,7 +95,7 @@ export default function Report() {
                   <span>{num(sr.now)}</span>
                   <span className="muted hide-sm">{num(sr.prev)}</span>
                   <span style={{ color: d > 0 ? '#B35100' : d < 0 ? 'var(--green)' : 'var(--muted)' }}>
-                    {p == null ? (sr.now ? 'nou' : '0') : `${p > 0 ? '+' : p < 0 ? '−' : ''}${Math.abs(p)}%`}
+                    {p == null ? (sr.now ? 'nou' : '0') : Math.abs(p) > 999 ? (p > 0 ? '>+999%' : '<−999%') : `${p > 0 ? '+' : p < 0 ? '−' : ''}${Math.abs(p)}%`}
                   </span>
                 </div>
               );

@@ -11,7 +11,7 @@ export function CategoryDonut({ cats, total, size = 210, compact = false }) {
         <div style={{ fontSize: compact ? 20 : 28, fontWeight: 700 }}>{num(total)}</div>
         <div className="small muted">lei</div>
       </Donut>
-      <div style={{ flex: '1 1 220px', minWidth: 0, display: 'grid', gridTemplateColumns: compact ? '1fr' : 'repeat(2, minmax(0, 1fr))', gap: compact ? 7 : 12 }}>
+      <div style={{ flex: '1 1 220px', minWidth: 0, display: 'grid', gridTemplateColumns: compact ? '1fr' : 'repeat(auto-fit, minmax(min(100%, 10rem), 1fr))', gap: compact ? 7 : 12 }}>
         {cats.length === 0 && <div className="muted small">Încă nimic luna asta.</div>}
         {cats.map((c) => {
           const col = catColors(c.category);
@@ -25,7 +25,7 @@ export function CategoryDonut({ cats, total, size = 210, compact = false }) {
               <div className="cico" style={{ background: col.bg, color: col.fg, borderBottom: `3px solid ${col.ring}` }}>{c.category[0]}</div>
               <div style={{ minWidth: 0 }}>
                 <div className="small muted ellipsis">{c.category}</div>
-                <div style={{ fontSize: '1rem', fontWeight: 700 }}>{num(c.total)} <span className="small muted" style={{ fontWeight: 500 }}>{pct(c.total, total)}%</span></div>
+                <div className="money" style={{ fontSize: '1rem', fontWeight: 700 }}>{num(c.total)} <span className="small muted nowrap" style={{ fontWeight: 500 }}>{pct(c.total, total)}%</span></div>
               </div>
             </div>
           );
@@ -50,9 +50,9 @@ export function goalTipText(g, p) {
 export function GoalMini({ g, i, p }) {
   const v = Number(g.saved) / Number(g.target_amount);
   return (
-    <div className="card" style={{ padding: 20, display: 'flex', alignItems: 'center', gap: 16 }}>
+    <div className="card" style={{ padding: 20, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 16 }}>
       <Ring value={v} color={goalColor(i)} />
-      <div style={{ minWidth: 0 }}>
+      <div style={{ minWidth: 0, flex: '1 1 8rem' }}>
         <div className="ellipsis" style={{ fontSize: '1rem', fontWeight: 700 }}>{g.name}</div>
         <div className="small muted">{num(g.saved)} din {lei(g.target_amount)}</div>
         <div className="small" style={{ fontWeight: 700, color: p?.status === 'nu_incape' ? 'var(--warn-ink)' : 'var(--blue-ink)', marginTop: 4 }}>

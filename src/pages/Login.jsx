@@ -18,7 +18,7 @@ export default function Login() {
     const { data, error } = await fn;
     setBusy(false);
     if (error) setMsg({ ok: false, text: error.message === 'Invalid login credentials' ? 'Email sau parolă greșite.' : error.message });
-    else if (mode === 'up' && !data.session) setMsg({ ok: true, text: 'Ți-am trimis un email de confirmare. Apasă pe link și apoi intră aici.' });
+    else if (mode === 'up' && !data.session) setMsg({ ok: true, text: 'Ți‑am trimis un email de confirmare. Apasă pe link și apoi intră aici.' });
   };
 
   return (
@@ -30,16 +30,16 @@ export default function Login() {
       <form className="card stack" onSubmit={submit}>
         <h2>{mode === 'in' ? 'Intră în cont' : 'Cont nou'}</h2>
         <label className="lbl">Email
-          <input className="input" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+          <input className="input" type="email" autoComplete="email" inputMode="email" autoCapitalize="off" autoCorrect="off" spellCheck={false} enterKeyHint="next" required value={email} onChange={(e) => setEmail(e.target.value)} />
         </label>
         <label className="lbl">Parolă
-          <input className="input" type="password" autoComplete={mode === 'in' ? 'current-password' : 'new-password'} minLength={6} required value={password} onChange={(e) => setPassword(e.target.value)} />
+          <input className="input" type="password" autoComplete={mode === 'in' ? 'current-password' : 'new-password'} minLength={6} required enterKeyHint="go" value={password} onChange={(e) => setPassword(e.target.value)} />
         </label>
-        <button className="btn blue" disabled={busy}>{mode === 'in' ? 'Intră' : 'Creează contul'}</button>
+        <button className="btn blue" disabled={busy}>{busy ? 'Se încarcă…' : mode === 'in' ? 'Intră' : 'Creează contul'}</button>
         <button type="button" className="btn ghost" onClick={() => { setMode(mode === 'in' ? 'up' : 'in'); setMsg(null); }}>
-          {mode === 'in' ? 'N-am cont, vreau unul' : 'Am deja cont'}
+          {mode === 'in' ? 'N‑am cont, vreau unul' : 'Am deja cont'}
         </button>
-        {msg && <div className={msg.ok ? 'tip ok' : 'err'}>{msg.text}</div>}
+        {msg && <div className={msg.ok ? 'tip ok' : 'err'} role={msg.ok ? 'status' : 'alert'}>{msg.text}</div>}
       </form>
     </main>
   );

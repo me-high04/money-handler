@@ -7,6 +7,7 @@ import { CategoryDonut, GoalMini } from '../components/Pieces.jsx';
 import { useMonth } from '../lib/useMonth.js';
 import { monthStart, MONTHS } from '../lib/dates.js';
 import { leiR } from '../lib/format.js';
+import Fit from '../components/Fit.jsx';
 
 export default function Home({ user }) {
   const month = monthStart();
@@ -19,14 +20,14 @@ export default function Home({ user }) {
   return (
     <>
       <TopBar hello={hello} title={title} />
-      {m.error && <div className="err">{m.error}</div>}
+      {m.error && <div className="err" role="alert">{m.error}</div>}
       <div className="row">
         <section className="hero side">
           <div className="label">Îți mai rămân</div>
-          <div className="big">{m.cur ? leiR(m.cur.balance) : '…'}</div>
+          <Fit as="div" className="big" size="clamp(1.9rem, 6vw + 0.75rem, 3.25rem)" text={m.cur ? leiR(m.cur.balance) : '…'} />
           <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-            <div className="mini"><div className="label">Încasat</div><b>{m.cur ? leiR(m.cur.income) : '…'}</b></div>
-            <div className="mini"><div className="label">Cheltuit</div><b>{m.cur ? leiR(m.cur.expenses) : '…'}</b></div>
+            <div className="mini"><div className="label">Încasat</div><Fit as="b" size="clamp(1rem, 3vw + 0.4rem, 1.25rem)" text={m.cur ? leiR(m.cur.income) : '…'} /></div>
+            <div className="mini"><div className="label">Cheltuit</div><Fit as="b" size="clamp(1rem, 3vw + 0.4rem, 1.25rem)" text={m.cur ? leiR(m.cur.expenses) : '…'} /></div>
           </div>
         </section>
         <div className="grow desktop-only"><QuickAdd /></div>

@@ -53,7 +53,16 @@ const rules = [];
 
 const top = (cid) => { let c = categories.find((x) => x.id === cid); while (c?.parent_id) c = categories.find((x) => x.id === c.parent_id); return c; };
 const isSav = (cid) => categories.find((c) => c.id === cid)?.is_savings;
-const wait = (v) => new Promise((r) => setTimeout(() => r(structuredClone(v)), 30));
+// Scenarii de test: ?mock=empty | huge | error | slow (se păstrează în sesiune la navigare)
+const CASE = (() => {
+  try {
+    const q = new URLSearchParams(window.location.search).get('mock');
+    if (q) sessionStorage.setItem('mockcase', q);
+    return sessionStorage.getItem('mockcase') || 'normal';
+  } catch { return 'normal'; }
+})();
+const DELAY = CASE === 'slow' ? 1500 : 30;
+const wait = (v) => new Promise((r) => setTimeout(() => r(structuredClone(v)), DELAY));
 
 const curSummary = () => {
   const ts = transactions.filter((t) => t.occurred_on.startsWith(m0.slice(0, 7)));
@@ -63,7 +72,7 @@ const curSummary = () => {
   return { month: m0, income, expenses, savings, balance: income - expenses };
 };
 
-export const mockApi = {
+const baseApi = {
   categories: () => wait(categories),
   rules: () => wait(rules),
   learn: async (keyword, category_id) => { rules.push({ keyword, category_id }); },
@@ -108,3 +117,24 @@ export const mockApi = {
   ])
 };
 let household = { id: 'h1', name: 'Acasă — Drumul Taberei', code: 'K7Q2MX', members: [{ user_id: 'mock', display_name: 'Mihai' }, { user_id: 'bro', display_name: 'Andrei' }] };
+
+// ---- scenariul „huge”: sute de tranzacții, nume foarte lungi, sume uriașe ----
+if (CASE === 'huge') {
+  const LONG = 'Cumpărături de weekend pentru toată familia de la hipermarketul din centrul comercial, inclusiv produse de curățenie, IBAN RO49AAAA1B31007593840000';
+  const cats = ['sup', 'caf', 'rest', 'taxi', 'str', 'hob', 'chirie', 'casa', 'ing', 'eco', null];
+  transactions = Array.from({ length: 220 }, (_, i) => T(i % 9 === 0 ? 'income' : 'expense', i % 17 === 0 ? 12345678.9 : Math.round((i * 37.31) % 5000 * 100) / 100, i % 9 === 0 ? 'sal' : cats[i % cats.length], i % 5 === 0 ? LONG : `Produs ${i}`, day(1 + (i % 28)), i % 7 === 0 ? { source: 'recurring' } : {}));
+  goals = Array.from({ length: 12 }, (_, i) => ({ id: `g${i}`, name: i % 2 ? LONG.slice(0, 80) : `Obiectiv ${i}`, target_amount: 12345678.9 / (i + 1), saved: i * 1000.5, deadline: i % 3 ? addMonths(m0, i) : null, priority: 3, status: 'active' }));
+  recurring = Array.from({ length: 30 }, (_, i) => ({ id: `r${i}`, name: i % 3 ? `Abonament ${i}` : LONG, type: i % 6 ? 'expense' : 'income', amount: i % 4 ? 49.99 * i : 12345678.9, category_id: 'str', day_of_month: (i % 31) + 1, active: i % 5 !== 0 }));
+  household = { id: 'h1', name: LONG.slice(0, 60), code: 'K7Q2MX', members: Array.from({ length: 6 }, (_, i) => ({ user_id: i ? `u${i}` : 'mock', display_name: i % 2 ? 'Alexandru-Constantin Popescu-Ionescu' : `Membru ${i}` })) };
+}
+if (CASE === 'empty') { transactions = []; goals = []; recurring = []; household = null; }
+const emptyCase = CASE === 'empty';
+
+export const mockApi = Object.fromEntries(Object.entries(baseApi).map(([k, fn]) => [k, async (...a) => {
+  if (CASE === 'error') { await new Promise((r) => setTimeout(r, DELAY)); throw new Error('Failed to fetch (fără internet)'); }
+  if (emptyCase && k === 'summaries') return wait([]);
+  if (emptyCase && k === 'sharedTransactions') return wait([]);
+  if (CASE === 'huge' && k === 'summaries') return wait(Array.from({ length: 6 }, (_, i) => ({ month: addMonths(m0, i - 5), income: 12345678.9, expenses: 9876543.21 * (i % 2 ? 1 : 1.3), savings: 1234567.89, balance: 12345678.9 - 9876543.21 * (i % 2 ? 1 : 1.3) })));
+  if (CASE === 'huge' && k === 'sharedTransactions') return wait(transactions.filter((t) => ['sup', 'casa'].includes(t.category_id)).map((t, i) => ({ ...t, user_id: i % 2 ? 'u1' : 'mock' })));
+  return fn(...a);
+}]));

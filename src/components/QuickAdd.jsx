@@ -10,7 +10,7 @@ import CategoryPicker from './CategoryPicker.jsx';
 
 const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 
-export default function QuickAdd({ title = 'Ce ai mai cheltuit?', autoFocus = false, onDone, showFrequent = true }) {
+export default function QuickAdd({ title = 'Ce ai mai cheltuit?', autoFocus = false, onDone, showFrequent = true, bare = false }) {
   const { categories, rules, label, top, refresh, reloadRefs } = useData();
   const [text, setText] = useState('');
   const [picking, setPicking] = useState(false);
@@ -37,7 +37,10 @@ export default function QuickAdd({ title = 'Ce ai mai cheltuit?', autoFocus = fa
     }).catch(() => {});
   }, [showFrequent]);
 
+  const saving = useRef(false); // blochează dublul tap / Enter apăsat de două ori
   const save = async (categoryId, learnedCat) => {
+    if (saving.current) return;
+    saving.current = true;
     setBusy(true);
     setMsg(null);
     try {
@@ -62,6 +65,7 @@ export default function QuickAdd({ title = 'Ce ai mai cheltuit?', autoFocus = fa
     } catch (e) {
       setMsg({ ok: false, text: e.message });
     } finally {
+      saving.current = false;
       setBusy(false);
     }
   };
@@ -77,13 +81,13 @@ export default function QuickAdd({ title = 'Ce ai mai cheltuit?', autoFocus = fa
   const col = t ? catColors(t.name, t.kind) : null;
 
   return (
-    <form className="card stack" onSubmit={submit}>
+    <form className={bare ? 'stack' : 'card stack'} onSubmit={submit} noValidate>
       <label htmlFor={fid} style={{ fontSize: '1.125rem', fontWeight: 700 }}>{title}</label>
       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-        <input id={fid} ref={inputRef} className="field" style={{ flex: '1 1 220px' }} autoFocus={autoFocus}
+        <input id={fid} ref={inputRef} className="field" style={{ flex: '1 1 220px' }} data-autofocus={autoFocus || undefined} enterKeyHint="done" autoCapitalize="off" autoCorrect="off" spellCheck={false} inputMode="text"
           placeholder="ex. 45 cafea  ·  +5200 salariu" value={text} autoComplete="off"
           onChange={(e) => { setText(e.target.value); setPicking(false); setMsg(null); }} />
-        <button className="btn" disabled={busy || !text.trim()}>Adaugă</button>
+        <button className="btn" disabled={busy || !text.trim()} aria-busy={busy}>{busy ? 'Se salvează…' : 'Adaugă'}</button>
       </div>
 
       {text.trim() && !picking && (
@@ -123,7 +127,7 @@ export default function QuickAdd({ title = 'Ce ai mai cheltuit?', autoFocus = fa
       )}
 
       {!text && <Link to="/bon" className="small" style={{ fontWeight: 700, color: 'var(--blue-ink)', alignSelf: 'flex-start', padding: '4px 0' }}>Ai un bon digital? Încarcă-l (PDF sau PNG) ›</Link>}
-      {msg && <div className={msg.ok ? 'tip ok' : 'err'}>{msg.text}</div>}
+      <div aria-live="polite">{msg && <div className={msg.ok ? 'tip ok' : 'err'} role={msg.ok ? 'status' : 'alert'}>{msg.text}</div>}</div>
     </form>
   );
 }

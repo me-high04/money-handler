@@ -9,3 +9,17 @@
   from = "/*"
   to = "/index.html"
   status = 200
+
+# service worker-ul și index.html nu se țin în cache, ca telefonul să ia mereu ultima versiune
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"
+[[headers]]
+  for = "/index.html"
+  [headers.values]
+    Cache-Control = "no-cache"
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"

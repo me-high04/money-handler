@@ -1,0 +1,15 @@
+from playwright.sync_api import sync_playwright
+with sync_playwright() as p:
+    b = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
+    pg = b.new_page(viewport={"width": 390, "height": 900})
+    errs = []; pg.on("pageerror", lambda e: errs.append(str(e))); pg.on("console", lambda m: m.type == "error" and errs.append(m.text))
+    pg.goto("http://localhost:4173/bon"); pg.wait_for_timeout(500)
+    pg.set_input_files("input[type=file]", "/mnt/user-data/uploads/d7798bdd-image.png")
+    pg.wait_for_selector("text=Se salvează așa", timeout=90000)
+    print("items:", pg.locator(".ellipsis[style*='font-weight: 700']").all_inner_texts())
+    print("prices:", pg.locator("b.nowrap").all_inner_texts())
+    print("groups:", [g.replace('\n',' ') for g in pg.locator("section.card.stack .legend").all_inner_texts()][::2])
+    print("store/date:", pg.locator("input.input").nth(0).input_value(), pg.locator("input[type=date]").input_value())
+    print("warn:", pg.locator(".tip.warn").all_inner_texts(), "errs:", errs)
+    pg.screenshot(path="/home/claude/qa/ocr_390.png", full_page=True)
+    b.close()
