@@ -1,3 +1,5 @@
+import { Link } from 'react-router-dom';
+import Icon from './Icon.jsx';
 import { Donut, Ring } from './Charts.jsx';
 import { catColors } from '../lib/colors.js';
 import { num, lei, pct } from '../lib/format.js';
@@ -50,15 +52,16 @@ export function goalTipText(g, p) {
 export function GoalMini({ g, i, p }) {
   const v = Number(g.saved) / Number(g.target_amount);
   return (
-    <div className="card" style={{ padding: 20, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 16 }}>
+    <Link to="/obiective" className="card card-link" style={{ padding: 20, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 16 }}>
       <Ring value={v} color={goalColor(i)} />
       <div style={{ minWidth: 0, flex: '1 1 8rem' }}>
         <div className="ellipsis" style={{ fontSize: '1rem', fontWeight: 700 }}>{g.name}</div>
         <div className="small muted">{num(g.saved)} din {lei(g.target_amount)}</div>
         <div className="small" style={{ fontWeight: 700, color: p?.status === 'nu_incape' ? 'var(--warn-ink)' : 'var(--blue-ink)', marginTop: 4 }}>
-          {p?.status === 'nu_incape' ? `Realist: ${p.realistic}` : p?.needed ? `${num(p.needed)} lei/lună` : p?.status === 'atins' ? 'Strâns!' : ''}
+          {p?.status === 'nu_incape' ? <span className="badge warn">Realist: {p.realistic}</span> : p?.needed ? `${num(p.needed)} lei/lună` : p?.status === 'atins' ? <span className="badge ok">Strâns!</span> : ''}
         </div>
       </div>
-    </div>
+      <Icon name="next" size="1.125rem" className="chev" />
+    </Link>
   );
 }

@@ -4,6 +4,7 @@ import { supabase } from './supabase.js';
 import { DataProvider } from './context.jsx';
 import Layout from './components/Layout.jsx';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
+import { FeedbackProvider } from './components/Feedback.jsx';
 import Login from './pages/Login.jsx';
 import Home from './pages/Home.jsx';
 import Transactions from './pages/Transactions.jsx';
@@ -23,11 +24,12 @@ export default function App() {
     return () => data.subscription.unsubscribe();
   }, []);
 
-  if (session === undefined) return <div className="empty" style={{ paddingTop: 80 }}>Se încarcă…</div>;
+  if (session === undefined) return <div className="boot" aria-busy="true"><span className="boot-dot" /><span className="sr-only">Se încarcă…</span></div>;
   if (!session) return <Login />;
 
   return (
     <ErrorBoundary>
+    <FeedbackProvider>
     <DataProvider key={session.user.id}>
       <BrowserRouter>
         <Routes>
@@ -44,6 +46,7 @@ export default function App() {
         </Routes>
       </BrowserRouter>
     </DataProvider>
+    </FeedbackProvider>
     </ErrorBoundary>
   );
 }

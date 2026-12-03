@@ -17,7 +17,7 @@ export default function Login() {
       : supabase.auth.signUp({ email, password, options: { emailRedirectTo: window.location.origin } });
     const { data, error } = await fn;
     setBusy(false);
-    if (error) setMsg({ ok: false, text: error.message === 'Invalid login credentials' ? 'Email sau parolă greșite.' : error.message });
+    if (error) setMsg({ ok: false, text: error.message === 'Invalid login credentials' ? 'Email sau parolă greșite. Verifică-le și încearcă din nou.' : /fetch|network/i.test(error.message) ? 'Nu e conexiune la internet. Încearcă din nou.' : /at least 6/i.test(error.message) ? 'Parola trebuie să aibă cel puțin 6 caractere.' : /registered/i.test(error.message) ? 'Există deja un cont cu emailul ăsta. Apasă „Am deja cont”.' : error.message });
     else if (mode === 'up' && !data.session) setMsg({ ok: true, text: 'Ți‑am trimis un email de confirmare. Apasă pe link și apoi intră aici.' });
   };
 
@@ -32,10 +32,10 @@ export default function Login() {
         <label className="lbl">Email
           <input className="input" type="email" autoComplete="email" inputMode="email" autoCapitalize="off" autoCorrect="off" spellCheck={false} enterKeyHint="next" required value={email} onChange={(e) => setEmail(e.target.value)} />
         </label>
-        <label className="lbl">Parolă
+        <label className="lbl">Parolă {mode === 'up' && <span className="opt">(minim 6 caractere)</span>}
           <input className="input" type="password" autoComplete={mode === 'in' ? 'current-password' : 'new-password'} minLength={6} required enterKeyHint="go" value={password} onChange={(e) => setPassword(e.target.value)} />
         </label>
-        <button className="btn blue" disabled={busy}>{busy ? 'Se încarcă…' : mode === 'in' ? 'Intră' : 'Creează contul'}</button>
+        <button className="btn blue" disabled={busy} aria-busy={busy}>{busy ? 'Se verifică…' : mode === 'in' ? 'Intră în cont' : 'Creează contul'}</button>
         <button type="button" className="btn ghost" onClick={() => { setMode(mode === 'in' ? 'up' : 'in'); setMsg(null); }}>
           {mode === 'in' ? 'N‑am cont, vreau unul' : 'Am deja cont'}
         </button>

@@ -7,6 +7,8 @@ import { today, yesterday } from '../lib/dates.js';
 import { lei } from '../lib/format.js';
 import { catColors } from '../lib/colors.js';
 import CategoryPicker from './CategoryPicker.jsx';
+import Icon from './Icon.jsx';
+import { humanError, useFeedback } from './Feedback.jsx';
 
 const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 
@@ -18,6 +20,7 @@ export default function QuickAdd({ title = 'Ce ai mai cheltuit?', autoFocus = fa
   const [msg, setMsg] = useState(null);
   const [frequent, setFrequent] = useState([]);
   const inputRef = useRef(null);
+  const fb = useFeedback();
   const fid = useId();
 
   const parsed = useMemo(() => parseEntry(text, { categories, rules }), [text, categories, rules]);
@@ -48,7 +51,7 @@ export default function QuickAdd({ title = 'Ce ai mai cheltuit?', autoFocus = fa
         const kw = learnKeyword(parsed.description);
         if (kw) await api.learn(kw, learnedCat.id);
       }
-      await api.addTransaction({
+      const row = await api.addTransaction({
         type: parsed.type,
         amount: parsed.amount,
         category_id: categoryId,
@@ -56,14 +59,17 @@ export default function QuickAdd({ title = 'Ce ai mai cheltuit?', autoFocus = fa
         raw_text: text.trim(),
         occurred_on: parsed.dateHint === 'ieri' ? yesterday() : today()
       });
-      setMsg({ ok: true, text: `Adăugat: ${parsed.type === 'income' ? '+' : '−'}${lei(parsed.amount)}${categoryId ? ' · ' + label(categoryId) : ''}` });
+      fb.ok(`Adăugat: ${parsed.type === 'income' ? '+' : '−'}${lei(parsed.amount)}${categoryId ? ' · ' + label(categoryId) : ' · de verificat'}`, {
+        action: row?.id ? { label: 'Anulează', run: async () => { try { await api.deleteTransaction(row.id); refresh(); fb.info('Am anulat adăugarea.'); } catch (er) { fb.err(er); } } } : undefined,
+        ms: 5000
+      });
       setText('');
       setPicking(false);
       refresh();
       if (learnedCat) reloadRefs();
       onDone?.();
     } catch (e) {
-      setMsg({ ok: false, text: e.message });
+      setMsg({ ok: false, text: humanError(e) });
     } finally {
       saving.current = false;
       setBusy(false);
@@ -72,7 +78,7 @@ export default function QuickAdd({ title = 'Ce ai mai cheltuit?', autoFocus = fa
 
   const submit = (e) => {
     e.preventDefault();
-    if (!parsed.amount) { setMsg({ ok: false, text: 'Scrie și suma, de ex. „45 cafea”.' }); return; }
+    if (!parsed.amount) { setMsg({ ok: false, text: 'Lipsește suma. Scrie-o înainte sau după text, de ex. „45 cafea”.' }); inputRef.current?.focus(); return; }
     if (!parsed.categoryId) { setPicking(true); return; }
     save(parsed.categoryId);
   };
@@ -85,10 +91,11 @@ export default function QuickAdd({ title = 'Ce ai mai cheltuit?', autoFocus = fa
       <label htmlFor={fid} style={{ fontSize: '1.125rem', fontWeight: 700 }}>{title}</label>
       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
         <input id={fid} ref={inputRef} className="field" style={{ flex: '1 1 220px' }} data-autofocus={autoFocus || undefined} enterKeyHint="done" autoCapitalize="off" autoCorrect="off" spellCheck={false} inputMode="text"
-          placeholder="ex. 45 cafea  ·  +5200 salariu" value={text} autoComplete="off"
+          placeholder="ex. 45 cafea  ·  +5200 salariu" aria-describedby={`${fid}-h`} aria-invalid={msg && !msg.ok ? true : undefined} value={text} autoComplete="off"
           onChange={(e) => { setText(e.target.value); setPicking(false); setMsg(null); }} />
         <button className="btn" disabled={busy || !text.trim()} aria-busy={busy}>{busy ? 'Se salvează…' : 'Adaugă'}</button>
       </div>
+      <div id={`${fid}-h`} className="small muted" style={{ marginTop: -4 }}>Suma + ce ai cumpărat. Cu „+” în față e venit; „ieri” îl trece pe ziua de ieri.</div>
 
       {text.trim() && !picking && (
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, background: 'var(--bg)', borderRadius: 16, padding: '10px 14px' }}>
@@ -126,7 +133,7 @@ export default function QuickAdd({ title = 'Ce ai mai cheltuit?', autoFocus = fa
         </div>
       )}
 
-      {!text && <Link to="/bon" className="small" style={{ fontWeight: 700, color: 'var(--blue-ink)', alignSelf: 'flex-start', padding: '4px 0' }}>Ai un bon digital? Încarcă-l (PDF sau PNG) ›</Link>}
+      {!text && <Link to="/bon" className="linkrow"><Icon name="receipt" size="1.125rem" /> Ai un bon digital? Încarcă-l (PDF sau poză) <Icon name="next" size="1rem" /></Link>}
       <div aria-live="polite">{msg && <div className={msg.ok ? 'tip ok' : 'err'} role={msg.ok ? 'status' : 'alert'}>{msg.text}</div>}</div>
     </form>
   );

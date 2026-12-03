@@ -6,11 +6,14 @@ import { useMonth } from '../lib/useMonth.js';
 import { monthStart, monthShort, monthLabel } from '../lib/dates.js';
 import { leiR as lei, num, pct } from '../lib/format.js';
 import { catColors } from '../lib/colors.js';
+import Money from '../components/Money.jsx';
+import { reducedMotion } from '../components/Dialog.jsx';
+import Info, { Skeleton } from '../components/Info.jsx';
 
 export default function Report() {
   const [month, setMonth] = useState(monthStart());
   const m = useMonth(month);
-  if (!m.cur) return (<><TopBar title="Raport" />{m.error ? <div className="err" role="alert">{m.error}</div> : <div className="empty">Se încarcă…</div>}</>);
+  if (!m.cur) return (<><TopBar title="Raport lunar" hello="Încasat vs cheltuit, pe categorii" /><MonthSwitch block month={month} setMonth={setMonth} />{m.error ? <div className="err" role="alert">{m.error}</div> : <><div className="hero reserve"><Skeleton lines={3} /></div><div className="card reserve-chart"><Skeleton lines={6} /></div></>}</>);
 
   const { cur, last, six, catsNow, change } = m;
   const income = Number(cur.income), spent = Number(cur.expenses), saved = Number(cur.savings);
@@ -18,25 +21,38 @@ export default function Report() {
   const max = Math.max(1, ...six.map((s) => Math.max(Number(s.income), Number(s.expenses))));
   const best = six.filter((s) => Number(s.income) > 0).sort((a, b) => Number(b.balance) - Number(a.balance))[0];
   const rows = change.list.filter((x) => x.now || x.prev).sort((a, b) => b.now - a.now);
+  const topCat = catsNow.filter((c) => c.category !== 'Economii / Obiective')[0];
+  const verdict = income === 0 && spent === 0 ? 'Nicio tranzacție în luna asta.'
+    : `Ai încasat ${num(income)} și ai cheltuit ${num(spent)} lei${diffPct == null ? '' : diffPct === 0 ? ', la fel ca luna trecută' : `, cu ${Math.abs(diffPct)}% ${diffPct < 0 ? 'mai puțin' : 'mai mult'} decât luna trecută`}.${topCat ? ` Cel mai mult: ${topCat.category} (${num(topCat.total)} lei).` : ''}`;
 
   return (
     <>
-      <TopBar title="Raport lunar" left={null} />
-      <MonthSwitch month={month} setMonth={setMonth} />
+      <TopBar title="Raport lunar" hello="Încasat vs cheltuit, pe categorii" />
+      <MonthSwitch block month={month} setMonth={setMonth} />
+      <nav className="jump mobile-only" aria-label="Sari la secțiune">
+        {[['r-sumar', 'Sumar'], ['r-grafic', '6 luni'], ['r-cat', 'Pe categorii']].map(([id, l]) => (
+          <a key={id} href={`#${id}`} onClick={(e) => { e.preventDefault(); const el = document.getElementById(id); el?.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' }); el?.focus({ preventScroll: true }); }}>{l}</a>
+        ))}
+      </nav>
 
-      <section className="grid4">
-        <div className="stat"><div className="label">Încasat</div><b style={{ color: 'var(--green)' }}>{lei(income)}</b>
+      <section className="hero" id="r-sumar" tabIndex={-1} aria-label="Concluzia lunii" style={{ gap: 6 }}>
+        <div className="label">{Number(cur.balance) >= 0 ? 'Ți-au rămas' : 'Ai cheltuit peste ce ai încasat'}</div>
+        <Money as="div" className="big" size="clamp(1.9rem, 6vw + 0.75rem, 3rem)" value={Math.abs(Number(cur.balance))} sign={Number(cur.balance) < 0 ? '−' : ''} />
+        <div style={{ fontSize: '0.9375rem', lineHeight: 1.45, color: '#E7ECFF' }}>{verdict}</div>
+        {best && best.month === month && Number(cur.balance) > 0 && <span className="badge on-blue">cea mai bună lună din ultimele 6</span>}
+      </section>
+
+      <section className="grid4" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 11rem), 1fr))' }}>
+        <div className="stat"><div className="label">Încasat</div><Money as="b" size="clamp(1.125rem, 3vw + 0.5rem, 1.625rem)" style={{ color: "var(--green)" }} value={income} />
           <div className="sub">{Number(last.income) ? (income === Number(last.income) ? 'la fel ca luna trecută' : `${income > Number(last.income) ? '+' : '−'}${num(Math.abs(income - Number(last.income)))} față de luna trecută`) : ' '}</div></div>
-        <div className="stat"><div className="label">Cheltuit</div><b>{lei(spent)}</b>
+        <div className="stat"><div className="label">Cheltuit</div><Money as="b" size="clamp(1.125rem, 3vw + 0.5rem, 1.625rem)" value={spent} />
           <div className="sub" style={{ fontWeight: 700, color: diffPct == null ? undefined : diffPct <= 0 ? 'var(--green)' : 'var(--warn-ink)' }}>{diffPct == null ? ' ' : `${diffPct > 0 ? '+' : diffPct < 0 ? '−' : ''}${Math.abs(diffPct)}% față de luna trecută`}</div></div>
-        <div className="stat"><div className="label">Pus deoparte</div><b style={{ color: '#5F3DC4' }}>{lei(saved)}</b>
+        <div className="stat"><div className="label" style={{ display: 'flex', alignItems: 'center', gap: 4 }}>Pus deoparte <Info term="deoparte" /></div><Money as="b" size="clamp(1.125rem, 3vw + 0.5rem, 1.625rem)" style={{ color: "#5F3DC4" }} value={saved} />
           <div className="sub">{income ? `${pct(saved, income)}% din venit` : ' '}</div></div>
-        <div className="hero" style={{ padding: 20, gap: 2, borderRadius: 22 }}><div className="label" style={{ fontSize: '0.8125rem' }}>Rămas</div><b className="money" style={{ fontSize: 'clamp(1.125rem, 5vw + 0.25rem, 1.625rem)' }}>{lei(cur.balance)}</b>
-          <div className="label" style={{ fontSize: '0.8125rem' }}>{best && best.month === month && Number(cur.balance) > 0 ? 'cea mai bună lună din 6' : ' '}</div></div>
       </section>
 
       <div className="row">
-        <section className="card grow stack">
+        <section className="card grow stack" id="r-grafic" tabIndex={-1}>
           <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 12 }}>
             <h2>Încasat vs cheltuit · ultimele 6 luni</h2>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.25rem 1rem' }} className="small muted">
@@ -49,8 +65,8 @@ export default function Report() {
             {six.map((s) => (
               <div key={s.month} title={`${monthLabel(s.month)}: +${num(s.income)} / −${num(s.expenses)}`}
                 style={{ display: 'flex', justifyContent: 'center', alignItems: 'flex-end', gap: 4, height: 200 }}>
-                <div style={{ width: '32%', maxWidth: 22, height: `${(Number(s.income) / max) * 190}px`, background: '#B2F2BB', borderRadius: '6px 6px 0 0' }} />
-                <div style={{ width: '32%', maxWidth: 22, height: `${(Number(s.expenses) / max) * 190}px`, background: s.month === month ? '#3B5BDB' : '#91A7FF', borderRadius: '6px 6px 0 0' }} />
+                <div className="vbar" style={{ width: '32%', maxWidth: 22, height: `${(Number(s.income) / max) * 190}px`, background: '#B2F2BB', borderRadius: '6px 6px 0 0' }} />
+                <div className="vbar" style={{ width: '32%', maxWidth: 22, height: `${(Number(s.expenses) / max) * 190}px`, background: s.month === month ? '#3B5BDB' : '#91A7FF', borderRadius: '6px 6px 0 0', animationDelay: '60ms' }} />
               </div>
             ))}
           </div>
@@ -71,7 +87,8 @@ export default function Report() {
         </section>
       </div>
 
-      <section className="card" style={{ display: 'flex', flexWrap: 'wrap', gap: 32, alignItems: 'center' }}>
+      <section className="card" id="r-cat" tabIndex={-1} style={{ display: 'flex', flexWrap: 'wrap', gap: 32, alignItems: 'center' }}>
+        <h2 style={{ flexBasis: '100%' }}>Pe categorii · {monthShort(month)} vs luna trecută</h2>
         <div style={{ flex: '0 1 auto' }}><CategoryDonut cats={catsNow} total={spent} size={180} compact /></div>
         <div className="table-wrap" style={{ flex: '1 1 420px', minWidth: 0 }}>
           <div className="table-row small muted" style={{ fontSize: '0.8125rem' }}><span>Categorie</span><span>{monthShort(month)}</span><span className="hide-sm">Luna trecută</span><span>Diferență</span></div>

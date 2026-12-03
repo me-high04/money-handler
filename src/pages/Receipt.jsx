@@ -1,5 +1,8 @@
 import { useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
+import Icon from '../components/Icon.jsx';
+import Info from '../components/Info.jsx';
+import { useFeedback, humanError, useUnsavedWarning } from '../components/Feedback.jsx';
 import { TopBar } from '../components/Layout.jsx';
 import CategoryPicker from '../components/CategoryPicker.jsx';
 import { useData } from '../context.jsx';
@@ -22,10 +25,13 @@ export default function Receipt() {
   const [pasting, setPasting] = useState(false);
   const [pasted, setPasted] = useState('');
   const fileRef = useRef(null);
+  const fb = useFeedback();
+  const navigate = useNavigate();
+  useUnsavedWarning(Boolean(bon));
 
   const load = (parsed) => {
     if (!parsed.items.length) {
-      setMsg({ ok: false, text: 'N‑am găsit produse pe bon. Trimite-i lui Claude bonul ca să adaptăm citirea pe formatul lui.' });
+      setMsg({ ok: false, text: 'N‑am găsit produse pe bon. Încearcă PDF-ul în loc de poză, sau lipește textul bonului. Dacă tot nu merge, trimite-i lui Claude bonul ca să adaptăm citirea.' });
       return;
     }
     setBon({
@@ -46,7 +52,7 @@ export default function Receipt() {
       const lines = isPdf ? await extractPdfLines(f) : await extractImageLines(f, setProgress);
       load(parseReceipt(lines));
     }
-    catch (err) { setMsg({ ok: false, text: `Nu am putut citi PDF-ul: ${err.message}` }); }
+    catch (err) { setMsg({ ok: false, text: `Nu am putut citi fișierul. Verifică să fie PDF, PNG sau JPG. (${humanError(err)})` }); }
     finally { setBusy(false); setProgress(null); e.target.value = ''; }
   };
 
@@ -97,24 +103,25 @@ export default function Receipt() {
           occurred_on: bon.date || today()
         });
       }
-      setMsg({ ok: true, text: `Salvat: ${lei(sum)} în ${groups.length} ${groups.length === 1 ? 'categorie' : 'categorii'}.` });
+      fb.ok(`Bon salvat: ${lei(sum)} în ${groups.length} ${groups.length === 1 ? 'categorie' : 'categorii'}.`, { ms: 5000, action: { label: 'Vezi', run: () => navigate('/tranzactii') } });
       setBon(null);
       refresh();
       reloadRefs();
     } catch (err) {
-      setMsg({ ok: false, text: err.message });
+      setMsg({ ok: false, text: humanError(err) });
     } finally { savingRef.current = false; setBusy(false); }
   };
 
   return (
     <>
-      <TopBar title="Bon digital" hello="Încarci bonul, eu pun fiecare produs la categoria lui." />
+      <TopBar title="Bon digital" back="/" hello="Încarci bonul, eu pun fiecare produs la categoria lui." />
 
       {!bon && (
         <section className="card stack">
           <input ref={fileRef} type="file" accept="application/pdf,.pdf,image/png,image/jpeg,image/webp" onChange={onFile} style={{ display: 'none' }} />
           <button type="button" className="dashed" style={{ minHeight: '7.5rem', fontSize: '1.0625rem' }} disabled={busy} onClick={() => fileRef.current?.click()}>
-            {busy ? `Citesc bonul…${progress != null ? ` ${progress}%` : ''}` : '+ Încarcă bonul (PDF sau imagine)'}
+            {busy ? <span className="stack" style={{ gap: 8, alignItems: 'center', width: '100%' }}>Citesc bonul…{progress != null ? ` ${progress}%` : ''}<span className="progress" aria-hidden="true"><span style={{ transform: `scaleX(${(progress ?? 15) / 100})` }} /></span></span>
+              : <><Icon name="receipt" size="1.75rem" /> Încarcă bonul (PDF sau poză)</>}
           </button>
           <div className="small muted">Bonul rămâne la tine în telefon: îl citesc direct aici, nu‑l trimit nicăieri. În aplicație se salvează doar sumele pe categorii.</div>
           {!pasting && <button type="button" className="chip" style={{ alignSelf: 'flex-start' }} onClick={() => setPasting(true)}>Am bonul ca text (din email)</button>}
@@ -129,7 +136,7 @@ export default function Receipt() {
         </section>
       )}
 
-      {msg && <div className={msg.ok ? 'tip ok' : 'err'} role={msg.ok ? 'status' : 'alert'}>{msg.text} {msg.ok && <Link to="/tranzactii" style={{ fontWeight: 700 }}>Vezi în Tranzacții ›</Link>}</div>}
+      {msg && <div className={msg.ok ? 'tip ok' : 'err'} role={msg.ok ? 'status' : 'alert'}>{msg.text}</div>}
 
       {bon && (
         <div className="row" style={{ alignItems: 'flex-start' }}>
@@ -153,7 +160,7 @@ export default function Receipt() {
                         </button>
                       </div>
                       <b className="nowrap">{lei(it.price)}</b>
-                      <button type="button" className="iconbtn" aria-label={`Scoate ${it.name}`} style={{ background: 'var(--bg)', width: '2rem', minHeight: '2rem', fontSize: '0.9375rem' }} onClick={() => removeItem(i)}>×</button>
+                      <button type="button" className="iconbtn" aria-label={`Scoate ${it.name} de pe listă`} style={{ background: 'var(--bg)' }} onClick={() => removeItem(i)}><Icon name="x" size="1rem" /></button>
                     </div>
                     {picking === i && (
                       <div style={{ paddingTop: 10 }}>
@@ -175,12 +182,12 @@ export default function Receipt() {
             {bon.total != null && Math.abs(diff) >= 0.05 && (
               <div className="tip warn">
                 Produsele adunate dau cu {lei(Math.abs(diff))} {diff > 0 ? 'mai puțin' : 'mai mult'} decât totalul de pe bon.
-                {diff > 0 && sgrLikely && ' Probabil e garanția SGR pentru sticle/doze (0,50 lei bucata), o primești înapoi la returnare.'}
+                {diff > 0 && sgrLikely && <> Probabil e garanția SGR pentru sticle/doze <Info term="sgr" /></>}
                 {diff > 0 && <> <button type="button" className="chip" style={{ marginTop: 8 }} onClick={addDiff}>Adaug diferența la Supermarket</button></>}
               </div>
             )}
             <section className="card stack" style={{ gap: 10 }}>
-              <h2 style={{ fontSize: '1rem' }}>Se salvează așa</h2>
+              <h2 style={{ fontSize: '1rem' }}>Se salvează așa · {groups.length} {groups.length === 1 ? 'categorie' : 'categorii'}</h2>
               {groups.map((g) => {
                 const tc = top(g.categoryId);
                 const col = tc ? catColors(tc.name, tc.kind) : { ring: '#F08C00' };
@@ -192,7 +199,7 @@ export default function Receipt() {
                 );
               })}
               <button type="button" className="btn" disabled={busy || !bon.items.length} onClick={save}>{busy ? 'Salvez…' : 'Salvează bonul'}</button>
-              <button type="button" className="btn ghost sm" onClick={() => { setBon(null); setMsg(null); }}>Renunță</button>
+              <button type="button" className="btn ghost sm" onClick={async () => { if (await fb.confirm({ title: 'Renunți la bon?', body: `Nu se salvează nimic din cele ${bon.items.length} produse. Poți încărca bonul din nou oricând.`, confirm: 'Renunță la bon', danger: true })) { setBon(null); setMsg(null); } }}>Renunță</button>
             </section>
           </aside>
         </div>

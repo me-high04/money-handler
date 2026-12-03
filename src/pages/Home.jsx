@@ -1,65 +1,146 @@
-import { Link } from 'react-router-dom';
-import { useLoad } from '../context.jsx';
+import { Link, useOutletContext } from 'react-router-dom';
+import { useData, useLoad } from '../context.jsx';
 import { api } from '../lib/api.js';
+import { supabase } from '../supabase.js';
 import { TopBar } from '../components/Layout.jsx';
 import QuickAdd from '../components/QuickAdd.jsx';
 import { CategoryDonut, GoalMini } from '../components/Pieces.jsx';
 import { useMonth } from '../lib/useMonth.js';
 import { monthStart, MONTHS } from '../lib/dates.js';
-import { leiR } from '../lib/format.js';
-import Fit from '../components/Fit.jsx';
+import { lei } from '../lib/format.js';
+import Money from '../components/Money.jsx';
+import Icon from '../components/Icon.jsx';
+import Info, { Skeleton } from '../components/Info.jsx';
+import { useFeedback } from '../components/Feedback.jsx';
+
+// Recurențe care vin în următoarele 3 zile (din luna curentă)
+const upcoming = (rules) => {
+  const now = new Date();
+  const d = now.getDate();
+  const last = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+  return (rules || [])
+    .filter((r) => r.active)
+    .map((r) => ({ r, day: Math.min(r.day_of_month, last) }))
+    .filter((x) => x.day > d && x.day - d <= 3)
+    .sort((a, b) => a.day - b.day)
+    .map((x) => ({ ...x, inDays: x.day - d }));
+};
 
 export default function Home({ user }) {
   const month = monthStart();
   const m = useMonth(month);
+  const { label } = useData();
+  const { openAdd } = useOutletContext() || {};
+  const fb = useFeedback();
   const hh = useLoad(() => api.household(), []);
+  const tx = useLoad(() => api.transactions(month), [month]);
+  const rec = useLoad(() => api.recurring(), []);
   const name = user.email.split('@')[0].split(/[._-]/)[0];
   const hello = `Salut, ${name.charAt(0).toUpperCase() + name.slice(1)}`;
   const title = `Cum stai în ${MONTHS[new Date().getMonth()]}`;
+
+  const unknown = (tx.data || []).filter((t) => !t.category_id && !t.paid_from_goal);
+  const soon = upcoming(rec.data);
+  const todo = (unknown.length ? 1 : 0) + soon.length;
+  const goals = m.goals || [];
+
+  const logout = async () => {
+    if (await fb.confirm({ title: 'Ieși din cont?', body: 'Datele rămân salvate. Ca să le vezi din nou, intri cu același email.', confirm: 'Ieși din cont' })) supabase.auth.signOut();
+  };
 
   return (
     <>
       <TopBar hello={hello} title={title} />
       {m.error && <div className="err" role="alert">{m.error}</div>}
+
+      {/* 1. Starea principală */}
       <div className="row">
-        <section className="hero side">
-          <div className="label">Îți mai rămân</div>
-          <Fit as="div" className="big" size="clamp(1.9rem, 6vw + 0.75rem, 3.25rem)" text={m.cur ? leiR(m.cur.balance) : '…'} />
+        <section className="hero side" aria-labelledby="h-ramas">
+          <div className="label" id="h-ramas" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>Îți mai rămân luna asta <Info term="ramas" /></div>
+          <Money as="div" className="big" size="clamp(1.9rem, 6vw + 0.75rem, 3.25rem)" value={m.cur ? m.cur.balance : null} />
           <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-            <div className="mini"><div className="label">Încasat</div><Fit as="b" size="clamp(1rem, 3vw + 0.4rem, 1.25rem)" text={m.cur ? leiR(m.cur.income) : '…'} /></div>
-            <div className="mini"><div className="label">Cheltuit</div><Fit as="b" size="clamp(1rem, 3vw + 0.4rem, 1.25rem)" text={m.cur ? leiR(m.cur.expenses) : '…'} /></div>
+            <div className="mini"><div className="label">Încasat</div><Money as="b" size="clamp(1rem, 3vw + 0.4rem, 1.25rem)" value={m.cur ? m.cur.income : null} /></div>
+            <div className="mini"><div className="label">Cheltuit</div><Money as="b" size="clamp(1rem, 3vw + 0.4rem, 1.25rem)" value={m.cur ? m.cur.expenses : null} /></div>
           </div>
+          <button type="button" className="btn hero-add mobile-only" onClick={() => openAdd?.()}><Icon name="plus" size="1.25rem" stroke={2.6} /> Adaugă cheltuială sau venit</button>
         </section>
         <div className="grow desktop-only"><QuickAdd /></div>
       </div>
 
+      {/* 2. Ce e de făcut acum */}
+      {todo > 0 && (
+        <section className="card stack" aria-labelledby="h-todo" style={{ gap: 6 }}>
+          <h2 id="h-todo" className="sec-title">De făcut <span className="count">{todo}</span></h2>
+          {unknown.length > 0 && (
+            <Link to="/tranzactii?verifica=1" className="todo-row">
+              <span className="cico" style={{ background: 'var(--warn-soft)', color: 'var(--warn-ink)' }}><Icon name="alert" size="1.125rem" /></span>
+              <span style={{ flex: '1 1 9rem', minWidth: 0 }}>
+                <b style={{ display: 'block' }}>{unknown.length === 1 ? '1 tranzacție fără categorie' : `${unknown.length} tranzacții fără categorie`}</b>
+                <span className="small muted ellipsis" style={{ display: 'block' }}>„{unknown[0].note || unknown[0].raw_text}” · alege categoria, o țin minte</span>
+              </span>
+              <span className="todo-end"><span className="badge warn">de verificat</span><Icon name="next" size="1.125rem" className="chev" /></span>
+            </Link>
+          )}
+          {soon.map(({ r, inDays }) => (
+            <Link key={r.id} to="/recurente" className="todo-row">
+              <span className="cico" style={{ background: 'var(--blue-soft)', color: 'var(--blue-ink)' }}><Icon name="repeat" size="1.125rem" /></span>
+              <span style={{ flex: '1 1 9rem', minWidth: 0 }}>
+                <b className="ellipsis" style={{ display: 'block' }}>{r.name}</b>
+                <span className="small muted ellipsis" style={{ display: 'block' }}>{r.type === 'income' ? '+' : '−'}{lei(r.amount)} · {label(r.category_id)} · se trece singură</span>
+              </span>
+              <span className="todo-end"><span className="badge">{inDays === 1 ? 'mâine' : `în ${inDays} zile`}</span><Icon name="next" size="1.125rem" className="chev" /></span>
+            </Link>
+          ))}
+        </section>
+      )}
+
+      {/* 3. Acțiuni rapide */}
+      <nav className="quick" aria-label="Acțiuni rapide">
+        <Link to="/bon" className="quick-a"><span className="qi" style={{ background: '#E6FCF5', color: '#087F5B' }}><Icon name="receipt" /></span><span><b>Bon digital</b><span className="small muted">PDF sau poză → pe categorii</span></span></Link>
+        <Link to="/recurente" className="quick-a"><span className="qi" style={{ background: 'var(--blue-soft)', color: 'var(--blue-ink)' }}><Icon name="repeat" /></span><span><b>Recurente</b><span className="small muted">{rec.data ? `${rec.data.filter((r) => r.active).length} active · chirie, abonamente` : 'chirie, abonamente, salariu'}</span></span></Link>
+        <Link to="/comun" className="quick-a"><span className="qi" style={{ background: '#FFF0F6', color: '#A61E4D' }}><Icon name="users" /></span><span><b>Comun</b><span className="small muted ellipsis" style={{ display: 'block' }}>{hh.data ? `${hh.data.name} · ${hh.data.members.map((x) => x.display_name).join(', ')}` : 'Cheltuieli pe casă, împreună'}</span></span></Link>
+      </nav>
+
+      {/* 4. Pe ce s-au dus banii + sfatul lunii */}
       <div className="row">
-        <section className={`card grow ${m.catsNow ? '' : 'reserve-chart'}`}>
-          {m.catsNow && <CategoryDonut cats={m.catsNow} total={Number(m.cur.expenses)} />}
+        <section className="card grow stack" aria-labelledby="h-cats">
+          <div className="sec-head">
+            <h2 id="h-cats" className="sec-title">Pe ce ai cheltuit</h2>
+            <Link to="/raport" className="see-all">Vezi raportul <Icon name="next" size="1rem" /></Link>
+          </div>
+          <div className={m.catsNow ? '' : 'reserve-chart'}>
+            {m.catsNow ? <CategoryDonut cats={m.catsNow} total={Number(m.cur.expenses)} /> : <Skeleton lines={5} />}
+          </div>
         </section>
         <section className="dark side">
           <div className="eyebrow">SFATUL LUNII</div>
-          <div className="title">{m.tip?.title || '…'}</div>
+          <div className="title">{m.tip?.title || <Skeleton lines={1} />}</div>
           <div className="body">{m.tip?.body}</div>
         </section>
       </div>
 
-      <Link to="/comun" className="card" style={{ padding: '16px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-        <span style={{ minWidth: 0 }}>
-          <b className="ellipsis" style={{ display: 'block' }}>{hh.data ? `Comun · ${hh.data.name}` : 'Stai cu cineva?'}</b>
-          <span className="small muted">{hh.data ? `Ce ați cheltuit împreună pe casă · ${hh.data.members.map((x) => x.display_name).join(', ')}` : 'Faceți o casă comună și vedeți împreună cheltuielile de supermarket și casă'}</span>
-        </span>
-        <b style={{ color: 'var(--blue-ink)', fontSize: '1.25rem' }}>›</b>
-      </Link>
-
-      {m.goals && (
-        <section className="grid3">
-          {m.goals.slice(0, 2).map((g, i) => <GoalMini key={g.id} g={g} i={i} p={m.plan[g.id]} />)}
-          <Link to="/obiective" className="card" style={{ padding: 20, display: 'flex', alignItems: 'center', gap: 12, fontWeight: 700, color: 'var(--blue-ink)' }}>
-            {m.goals.length > 2 ? `Vezi toate cele ${m.goals.length} obiective ›` : '+ Obiectiv nou'}
+      {/* 5. Obiective */}
+      <section className="stack" aria-labelledby="h-goals" style={{ gap: 12 }}>
+        <div className="sec-head">
+          <h2 id="h-goals" className="sec-title">Obiective {goals.length > 0 && <span className="count">{goals.length}</span>}</h2>
+          <Link to="/obiective" className="see-all">{goals.length ? 'Vezi toate' : 'Adaugă'} <Icon name="next" size="1rem" /></Link>
+        </div>
+        {!m.goals && <div className="card"><Skeleton lines={2} /></div>}
+        {m.goals && goals.length === 0 && (
+          <Link to="/obiective?nou=1" className="card empty-cta">
+            <b>Pentru ce strângi bani?</b>
+            <span className="small muted">Pune un obiectiv (ex. „Interfață audio, 2.000 lei”) și îți spun cât să pui deoparte pe lună.</span>
+            <span className="btn sm blue" style={{ alignSelf: 'flex-start' }}><Icon name="plus" size="1rem" /> Primul obiectiv</span>
           </Link>
-        </section>
-      )}
+        )}
+        {goals.length > 0 && (
+          <div className="grid3">
+            {goals.slice(0, 3).map((g, i) => <GoalMini key={g.id} g={g} i={i} p={m.plan[g.id]} />)}
+          </div>
+        )}
+      </section>
+
+      <button type="button" className="linkrow mobile-only" style={{ alignSelf: 'center', color: 'var(--muted)' }} onClick={logout}><Icon name="logout" size="1rem" /> Ieși din cont</button>
     </>
   );
 }
