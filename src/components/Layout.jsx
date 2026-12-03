@@ -20,11 +20,7 @@ const isActive = (to, pathname) => (to === '/' ? pathname === '/' : pathname ===
 export function TopBar({ title, hello, back, actions }) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const fb = useFeedback();
   const goBack = () => (window.history.state?.idx > 0 ? navigate(-1) : navigate(back));
-  const logout = async () => {
-    if (await fb.confirm({ title: 'Ieși din cont?', body: 'Datele rămân salvate. Ca să le vezi din nou, intri cu același email.', confirm: 'Ieși din cont' })) supabase.auth.signOut();
-  };
   return (
     <header className="topbar">
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, flex: '1 1 14rem' }}>
@@ -40,7 +36,7 @@ export function TopBar({ title, hello, back, actions }) {
           const on = isActive(to, pathname);
           return <Link key={to} to={to} className={on ? 'active' : ''} aria-current={on ? 'page' : undefined}><Icon name={ic} size="1.05rem" />{l}</Link>;
         })}
-        <button type="button" onClick={logout} aria-label="Ieși din cont"><Icon name="logout" size="1.05rem" /></button>
+        <Link to="/setari" className={pathname === '/setari' ? 'active icon-only' : 'icon-only'} aria-label="Setări" aria-current={pathname === '/setari' ? 'page' : undefined}><Icon name="gear" size="1.1rem" /></Link>
       </nav>
     </header>
   );
@@ -56,7 +52,7 @@ export default function Layout() {
 
   // la schimbarea paginii: închide fereastra și du-te sus
   useEffect(() => { setSheet(false); window.scrollTo(0, 0); }, [pathname]);
-  // scurtătură: tasta N deschide „Adaugă rapid” (când nu scrii într-un câmp)
+  // scurtătură: tasta N deschide „Adaugă rapid” (când nu scrii într‑un câmp)
   useEffect(() => {
     const onKey = (e) => {
       if (e.key.toLowerCase() !== 'n' || e.metaKey || e.ctrlKey || e.altKey) return;
@@ -67,7 +63,7 @@ export default function Layout() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
-  // tastatura pe telefon: ascunde bara de jos cât scrii într-un câmp
+  // tastatura pe telefon: ascunde bara de jos cât scrii într‑un câmp
   useEffect(() => {
     const isField = (el) => el && (el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || (el.tagName === 'INPUT' && !['checkbox', 'radio', 'button', 'submit', 'file'].includes(el.type)));
     let t;

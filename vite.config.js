@@ -8,7 +8,7 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg', 'apple-touch-icon.png'],
-      workbox: { globIgnores: ['ocr/**'], globPatterns: ['**/*.{js,css,html,svg,woff2,png}'], cleanupOutdatedCaches: true, clientsClaim: true, skipWaiting: true },
+      workbox: { importScripts: ['/share-target.js'], globIgnores: ['ocr/**'], globPatterns: ['**/*.{js,css,html,svg,woff2,png}'], cleanupOutdatedCaches: true, clientsClaim: true, skipWaiting: true },
       manifest: {
         name: 'Money Handler',
         short_name: 'Money',
@@ -19,6 +19,13 @@ export default defineConfig({
         background_color: '#F3F5FB',
         theme_color: '#3B5BDB',
         orientation: 'any',
+        // „Distribuie” → Money Handler: bonul PDF/poză din Lidl Plus sau din email ajunge direct la /bon (Android)
+        share_target: {
+          action: '/share-receipt',
+          method: 'POST',
+          enctype: 'multipart/form-data',
+          params: { title: 'title', text: 'text', files: [{ name: 'receipt', accept: ['application/pdf', '.pdf', 'image/png', 'image/jpeg', 'image/webp', 'image/*'] }] }
+        },
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },

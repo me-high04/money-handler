@@ -3,7 +3,7 @@ import json, sys
 from playwright.sync_api import sync_playwright
 
 BASE = "http://localhost:4173"
-ROUTES = ["/", "/tranzactii", "/recurente", "/comun", "/obiective", "/raport", "/bon"]
+ROUTES = ["/", "/tranzactii", "/recurente", "/comun", "/obiective", "/raport", "/bon", "/setari"]
 VIEWPORTS = [  # (nume, lățime, înălțime, dpr)
     ("iPhone SE 320×568", 320, 568, 2), ("Android 360×740", 360, 740, 3), ("iPhone 390×844", 390, 844, 3),
     ("Pro Max 430×932", 430, 932, 3), ("telefon orizontal 740×360", 740, 360, 3), ("iPad 820×1180", 820, 1180, 2),
@@ -193,6 +193,40 @@ def interactions(b):
     ctx = b.new_context(viewport={"width": 390, "height": 844}); pg = ctx.new_page()
     pg.goto(f"{BASE}/raport?mock=normal"); pg.wait_for_timeout(100)
     check("animații: blocurile intră eșalonat, barele cresc de la 0", pg.evaluate("getComputedStyle(document.querySelector('.page > *')).animationName") == "rise")
+    ctx.close()
+    # ——— funcții noi: editare, temă, export, listă comună, calendar, ce-ar fi dacă, ritm zilnic ———
+    ctx = b.new_context(viewport={"width": 390, "height": 844}, accept_downloads=True); pg = ctx.new_page(); errs = []; pg.on("pageerror", lambda e: errs.append(str(e)))
+    pg.goto(f"{BASE}/?mock=normal"); pg.wait_for_timeout(700)
+    check("Acasă: „cât pot cheltui pe zi”", "/zi" in pg.locator(".pace").inner_text())
+    check("Acasă: rezumatul săptămânii trecute", pg.locator(".week").count() == 1)
+    pg.goto(f"{BASE}/tranzactii"); pg.wait_for_timeout(500)
+    pg.locator(".txrow").nth(2).click(); pg.locator("button.chip", has_text="Modifică").click(); pg.wait_for_timeout(350)
+    inp = pg.locator(".dialog input.input-big")
+    check("editare: fereastra are suma completată", inp.input_value() != "")
+    inp.fill("47"); pg.locator(".dialog .btn:not(.sm)").last.click(); pg.wait_for_timeout(500)
+    check("editare: suma nouă apare în listă", pg.locator(".txrow .amt", has_text="47 lei").count() >= 1 and pg.locator(".dialog").count() == 0)
+    pg.goto(f"{BASE}/raport"); pg.wait_for_timeout(700)
+    pg.locator(".cal-d:not([disabled])").first.click(); pg.wait_for_timeout(150)
+    check("calendar: apăsarea pe o zi arată ce s-a cheltuit", pg.locator(".cal-detail").count() == 1)
+    pg.goto(f"{BASE}/obiective"); pg.wait_for_timeout(900)
+    t1 = pg.locator(".tip.ok", has_text="Economisești").inner_text(); pg.locator("#wi-pct").fill("100"); pg.wait_for_timeout(100)
+    check("ce-ar fi dacă: glisorul schimbă economia", pg.locator(".tip.ok", has_text="Economisești").inner_text() != t1)
+    pg.goto(f"{BASE}/comun"); pg.wait_for_timeout(700)
+    n0 = pg.locator("ul.shop:not(.done) li").count()
+    pg.locator(".shop-add input").fill("Ouă, roșii"); pg.locator(".shop-add button").click(); pg.wait_for_timeout(400)
+    check("listă comună: adaugi mai multe cu virgulă", pg.locator("ul.shop:not(.done) li").count() == n0 + 2)
+    pg.locator("ul.shop:not(.done) li .shop-check").first.click(); pg.wait_for_timeout(400)
+    check("listă comună: bifarea mută la „Cumpărate”", pg.locator("ul.shop:not(.done) li").count() == n0 + 1)
+    pg.goto(f"{BASE}/setari"); pg.wait_for_timeout(500)
+    pg.locator(".seg-3 button", has_text="Întunecat").click(); pg.wait_for_timeout(150)
+    check("tema întunecată se aplică", pg.evaluate("document.documentElement.dataset.theme") == "dark")
+    pg.reload(); pg.wait_for_timeout(400)
+    check("tema rămâne după reîncărcare", pg.evaluate("document.documentElement.dataset.theme") == "dark")
+    pg.locator(".seg-3 button", has_text="Automat").click()
+    with pg.expect_download() as d: pg.locator("button", has_text="Descarcă CSV").click()
+    path = d.value.path(); content = open(path, encoding="utf-8-sig").read()
+    check("export CSV: fișier cu antet și diacritice", content.startswith("Data;Tip;Sumă") and "Cheltuială" in content, content[:60])
+    check("fără erori JS (funcții noi)", not errs, "; ".join(errs[:2]))
     ctx.close()
     return out
 

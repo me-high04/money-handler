@@ -5,6 +5,13 @@
 [build.environment]
   NODE_VERSION = "22"
 
+# dacă service worker-ul încă nu e activ, bonul trimis cu „Distribuie” ajunge aici → pagina Bon cu explicație
+[[redirects]]
+  from = "/share-receipt"
+  to = "/bon?shared=0"
+  status = 303
+  force = true
+
 [[redirects]]
   from = "/*"
   to = "/index.html"
@@ -13,6 +20,10 @@
 # service worker-ul și index.html nu se țin în cache, ca telefonul să ia mereu ultima versiune
 [[headers]]
   for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"
+[[headers]]
+  for = "/share-target.js"
   [headers.values]
     Cache-Control = "no-cache"
 [[headers]]

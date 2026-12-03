@@ -51,6 +51,23 @@ let recurring = [
   { id: 'r4', name: 'Netflix', type: 'expense', amount: 59, category_id: 'str', day_of_month: 15, active: true }
 ];
 const rules = [];
+// luni trecute (pentru rezumatul săptămânii, abonamente, „ce-ar fi dacă”)
+const dAgo = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return d.toISOString().slice(0, 10); };
+let history = [];
+for (let k = 1; k <= 75; k += 1) {
+  if (k % 3 === 0) history.push(T('expense', 18 + (k % 4) * 6, 'alcm', k % 2 ? 'Bere Neumarkt' : 'Vin', dAgo(k)));
+  if (k % 5 === 0) history.push(T('expense', 70 + (k % 3) * 25, 'alcb', 'Bar', dAgo(k)));
+  if (k % 2 === 0) history.push(T('expense', 14 + (k % 5), 'caf', 'Cafea', dAgo(k)));
+  if (k % 4 === 1) history.push(T('expense', 120 + (k % 7) * 15, 'sup', 'Lidl', dAgo(k)));
+  if (k % 6 === 2) history.push(T('expense', 45 + (k % 3) * 10, 'rest', 'Mâncat în oraș', dAgo(k)));
+}
+for (const k of [1, 2]) history.push(T('expense', 55, 'str', 'Netflix', addMonths(m0, -k).slice(0, 8) + '15', { source: 'recurring', recurring_rule_id: 'r4' }));
+history = history.filter((t) => t.occurred_on < m0);
+let shopping = [
+  { id: 's1', household_id: 'h1', text: 'Lapte', added_by: 'bro', done: false, created_at: new Date().toISOString() },
+  { id: 's2', household_id: 'h1', text: 'Detergent vase', added_by: 'mock', done: false, created_at: new Date().toISOString() },
+  { id: 's3', household_id: 'h1', text: 'Pâine', added_by: 'bro', done: true, created_at: new Date().toISOString() }
+];
 
 const top = (cid) => { let c = categories.find((x) => x.id === cid); while (c?.parent_id) c = categories.find((x) => x.id === c.parent_id); return c; };
 const isSav = (cid) => categories.find((c) => c.id === cid)?.is_savings;
@@ -80,6 +97,13 @@ const baseApi = {
   addCategory: async (r) => r,
   transactions: (month) => wait(transactions.filter((t) => t.occurred_on.startsWith(month.slice(0, 7)))),
   recentTransactions: () => wait(transactions),
+  transactionsRange: (from, to) => wait([...transactions, ...history].filter((t) => t.occurred_on >= from && t.occurred_on <= to)),
+  allTransactions: () => wait([...history, ...transactions]),
+  shopping: () => wait(shopping),
+  addShopping: async (hid, text) => { const it = { id: `s${Date.now()}`, household_id: hid, text, added_by: 'mock', done: false, created_at: new Date().toISOString() }; shopping.unshift(it); return it; },
+  setShoppingDone: async (sid, done) => { shopping = shopping.map((s) => (s.id === sid ? { ...s, done, done_by: done ? 'mock' : null } : s)); },
+  deleteShopping: async (sid) => { shopping = shopping.filter((s) => s.id !== sid); },
+  clearShoppingDone: async () => { shopping = shopping.filter((s) => !s.done); },
   addTransaction: async (r) => { const t = T(r.type, r.amount, r.category_id, r.note, r.occurred_on, r); transactions.unshift(t); return t; },
   updateTransaction: async (tid, p) => { transactions = transactions.map((t) => (t.id === tid ? { ...t, ...p } : t)); },
   deleteTransaction: async (tid) => { transactions = transactions.filter((t) => t.id !== tid); },
@@ -128,7 +152,7 @@ if (CASE === 'huge') {
   recurring = Array.from({ length: 30 }, (_, i) => ({ id: `r${i}`, name: i % 3 ? `Abonament ${i}` : LONG, type: i % 6 ? 'expense' : 'income', amount: i % 4 ? 49.99 * i : 12345678.9, category_id: 'str', day_of_month: (i % 31) + 1, active: i % 5 !== 0 }));
   household = { id: 'h1', name: LONG.slice(0, 60), code: 'K7Q2MX', members: Array.from({ length: 6 }, (_, i) => ({ user_id: i ? `u${i}` : 'mock', display_name: i % 2 ? 'Alexandru-Constantin Popescu-Ionescu' : `Membru ${i}` })) };
 }
-if (CASE === 'empty') { transactions = []; goals = []; recurring = []; household = null; }
+if (CASE === 'empty') { transactions = []; goals = []; recurring = []; household = null; history = []; shopping = []; }
 const emptyCase = CASE === 'empty';
 
 export const mockApi = Object.fromEntries(Object.entries(baseApi).map(([k, fn]) => [k, async (...a) => {

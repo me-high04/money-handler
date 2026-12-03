@@ -9,6 +9,10 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="Money" />
     <meta name="theme-color" content="#3B5BDB" />
+    <script>
+      // tema întunecată/luminoasă aplicată înainte de prima afișare (fără „flash” alb)
+      try { var t = localStorage.getItem('mh-theme') || 'auto'; var d = t === 'dark' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches); document.documentElement.dataset.theme = d ? 'dark' : 'light'; } catch (e) {}
+    </script>
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <title>Money Handler</title>

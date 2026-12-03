@@ -293,3 +293,17 @@ export function productKey(name) {
   const k = normalize(name).replace(/\d+([.,]\d+)?\s*(%|g|kg|l|ml|buc)?/g, ' ').replace(/\s+/g, ' ').trim();
   return k.split(' ').slice(0, 3).join(' ') || null;
 }
+
+/**
+ * Ce produse din lista de cumpărături se găsesc pe bon.
+ * Un element e „cumpărat” dacă fiecare cuvânt al lui (≥ 3 litere) apare la începutul unui cuvânt
+ * dintr-un produs de pe bon (primele 5 litere, ca „lapte” ~ „LAPTE ZUZU”, „roșii” ~ „ROSII CHERRY”).
+ */
+export function matchShopping(items, productNames) {
+  const prods = productNames.map((n) => normalize(n).split(/[^a-z0-9]+/).filter(Boolean));
+  return items.filter((it) => {
+    const words = normalize(it.text).split(/[^a-z0-9]+/).filter((w) => w.length >= 3);
+    if (!words.length) return false;
+    return prods.some((pw) => words.every((w) => pw.some((p) => p.startsWith(w.slice(0, 5)) || w.startsWith(p.slice(0, 5)) && p.length >= 4)));
+  });
+}

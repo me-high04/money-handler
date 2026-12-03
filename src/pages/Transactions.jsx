@@ -5,6 +5,7 @@ import QuickAdd from '../components/QuickAdd.jsx';
 import CategoryPicker from '../components/CategoryPicker.jsx';
 import MonthSwitch from '../components/MonthSwitch.jsx';
 import HistoryTabs from '../components/HistoryTabs.jsx';
+import EditTransaction from '../components/EditTransaction.jsx';
 import Icon from '../components/Icon.jsx';
 import Money from '../components/Money.jsx';
 import Info, { Skeleton } from '../components/Info.jsx';
@@ -27,6 +28,7 @@ export default function Transactions() {
   const [q, setQ] = useState('');
   const [fixing, setFixing] = useState(null);
   const [open, setOpen] = useState(null);
+  const [editing, setEditing] = useState(null);
   const searchRef = useRef(null);
   const { data, error } = useLoad(() => api.transactions(month), [month]);
 
@@ -108,7 +110,7 @@ export default function Transactions() {
       <div className="row" style={{ alignItems: 'flex-start' }}>
         <section className={`card grow stack txlist ${data ? '' : 'reserve'}`} aria-label="Tranzacții">
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', justifyContent: 'space-between' }}>
-            <MonthSwitch month={month} setMonth={setMonth} />
+            <MonthSwitch block month={month} setMonth={setMonth} />
             <div className="search">
               <Icon name="search" size="1.125rem" className="search-ico" />
               <input ref={searchRef} aria-label="Caută" enterKeyHint="search" autoCapitalize="off" type="search" className="input"
@@ -167,7 +169,8 @@ export default function Transactions() {
                       </div>
                       {isOpen && (
                         <div className="tx-actions">
-                          <button type="button" className="chip" aria-pressed={fixing?.id === t.id} onClick={() => setFixing(fixing?.id === t.id ? null : t)}><Icon name="edit" size="1rem" /> Schimbă categoria</button>
+                          <button type="button" className="chip" onClick={() => setEditing(t)}><Icon name="edit" size="1rem" /> Modifică</button>
+                          <button type="button" className="chip" aria-pressed={fixing?.id === t.id} onClick={() => setFixing(fixing?.id === t.id ? null : t)}>Doar categoria</button>
                           <button type="button" className="chip danger" onClick={() => remove(t)}><Icon name="trash" size="1rem" /> Șterge</button>
                         </div>
                       )}
@@ -180,7 +183,7 @@ export default function Transactions() {
               </div>
             );
           })}
-          {data && rows.length > 0 && <div className="small muted desktop-only">Apasă pe o tranzacție ca s-o muți la altă categorie sau s-o ștergi. Tasta N adaugă una nouă.</div>}
+          {data && rows.length > 0 && <div className="small muted desktop-only">Apasă pe o tranzacție ca s‑o muți la altă categorie sau s‑o ștergi. Tasta N adaugă una nouă.</div>}
         </section>
 
         <aside className="side stack desktop-only" style={{ gap: 24 }}>
@@ -200,6 +203,7 @@ export default function Transactions() {
           )}
         </aside>
       </div>
+      {editing && <EditTransaction t={editing} onClose={() => setEditing(null)} />}
     </>
   );
 }

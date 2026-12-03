@@ -7,7 +7,7 @@ export function Donut({ parts, size = 210, children, label = 'Cheltuieli pe cate
     <div style={{ position: 'relative', width: size, height: size, flex: '0 0 auto' }}>
       <svg width={size} height={size} viewBox="0 0 160 160" role="img" aria-label={label}>
         <g transform="rotate(-90 80 80)" fill="none" strokeWidth="22">
-          {total === 0 && <circle cx="80" cy="80" r="60" stroke="#EDF0F8" />}
+          {total === 0 && <circle cx="80" cy="80" r="60" style={{ stroke: 'var(--line)' }} />}
           {parts.map((p) => {
             const len = (p.value / total) * C;
             const el = (
@@ -32,7 +32,7 @@ export function Ring({ value, color = '#3B5BDB', size = 72 }) {
   return (
     <div style={{ position: 'relative', width: size, height: size, flex: '0 0 auto' }}>
       <svg width={size} height={size} viewBox="0 0 72 72" aria-hidden="true">
-        <circle cx="36" cy="36" r="28" fill="none" stroke="#EDF0F8" strokeWidth="8" />
+        <circle cx="36" cy="36" r="28" fill="none" style={{ stroke: 'var(--line)' }} strokeWidth="8" />
         <circle cx="36" cy="36" r="28" fill="none" stroke={color} strokeWidth="8" strokeLinecap="round"
           strokeDasharray={`${v * C} ${C}`} transform="rotate(-90 36 36)" />
       </svg>

@@ -100,7 +100,7 @@ export default function QuickAdd({ title = 'Ce ai mai cheltuit?', autoFocus = fa
       {text.trim() && !picking && (
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, background: 'var(--bg)', borderRadius: 16, padding: '10px 14px' }}>
           {t ? <div className="cico" style={{ width: '2.25rem', minHeight: '2.25rem', background: col.bg, color: col.fg }}>{t.name[0]}</div>
-             : <div className="cico" style={{ width: '2.25rem', minHeight: '2.25rem', background: '#FFF4E6', color: '#8A3B00' }}>?</div>}
+             : <div className="cico" style={{ width: '2.25rem', minHeight: '2.25rem', background: 'var(--warn-soft)', color: 'var(--warn-ink)' }}>?</div>}
           <div style={{ flex: '1 1 auto', minWidth: 0, fontSize: '0.875rem' }}>
             <b className="ellipsis" style={{ display: 'block' }}>{parsed.categoryId ? label(parsed.categoryId) : 'Categorie necunoscută'}</b>
             <div className="small muted">

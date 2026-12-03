@@ -17,10 +17,11 @@ export default function Money({ value, as: Tag = 'span', size, sign = '', exact 
   if (value == null) return <Tag className={`fit ${className}`} style={{ '--len': 3, '--fs': size, ...style }} {...rest}>…</Tag>;
   const final = `${sign}${fmt(value, exact)}`;
   const text = `${sign}${fmt(animate ? shown : value, exact)}`;
+  const moving = animate && Math.round(Number(shown) * 100) !== Math.round(Number(value) * 100);
   return (
     <Tag className={`fit money-fit ${className}`} style={{ '--len': final.length + 2.2, '--fs': size, ...style }} {...rest}>
-      {/* lățimea e rezervată de valoarea finală, ca numărul care „curge” să nu miște nimic în jur */}
-      <span className="cu"><span className="cu-final" aria-hidden="true">{final}</span><span className="tnum">{text}</span></span><span className="unit"> lei</span>
+      {/* lățimea e rezervată de valoarea finală (cu „0”, cea mai lată cifră în DM Sans), ca numărul care „curge” să nu miște nimic în jur */}
+      <span className="cu"><span className="cu-final" aria-hidden="true">{moving ? final.replace(/\d/g, '0') : final}</span><span className="tnum">{text}</span></span><span className="unit"> lei</span>
     </Tag>
   );
 }

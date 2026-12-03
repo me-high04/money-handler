@@ -10,7 +10,7 @@ export const GLOSSARY = {
   deoparte: ['Pus deoparte', 'Banii pe care i-ai pus pentru obiective. Se numără la cheltuieli, ca să nu-i cheltui de două ori.', 'Ex.: pui 300 lei pentru „Vacanță” → apar la Economii / Obiective.'],
   comun: ['Comun', 'Un ecran pe care îl vedeți amândoi: doar cheltuielile de Supermarket și Casă & curățenie ale fiecăruia, adunate. Restul rămâne personal.', 'Ex.: tu 600 lei la Lidl, el 400 lei la Mega → 1.000 lei împreună pe casă.'],
   sgr: ['Garanție SGR', 'Cei 0,50 lei plătiți în plus pe fiecare sticlă sau doză. Îi primești înapoi când returnezi ambalajul.', 'Ex.: 4 doze de suc → 2 lei garanție.'],
-  verificat: ['De verificat', 'Tranzacții pentru care n-am știut categoria. Alege-o o dată și o țin minte data viitoare.', 'Ex.: „12 lavazza” → alegi Cafea → de acum „lavazza” merge singur la Cafea.']
+  verificat: ['De verificat', 'Tranzacții pentru care n‑am știut categoria. Alege-o o dată și o țin minte data viitoare.', 'Ex.: „12 lavazza” → alegi Cafea → de acum „lavazza” merge singur la Cafea.']
 };
 
 export default function Info({ term, label }) {

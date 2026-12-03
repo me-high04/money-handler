@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import Dialog from '../components/Dialog.jsx';
 import Icon from '../components/Icon.jsx';
 import Money from '../components/Money.jsx';
+import WhatIf from '../components/WhatIf.jsx';
 import Info, { Skeleton } from '../components/Info.jsx';
 import { useFeedback, humanError, useUnsavedWarning } from '../components/Feedback.jsx';
 import { TopBar } from '../components/Layout.jsx';
@@ -202,6 +203,7 @@ export default function Goals() {
       <section className={`grid3 ${m.goals ? '' : 'reserve'}`} style={{ alignItems: 'start' }}>
         {goals.map((g, i) => <GoalCard key={g.id} g={g} i={i} p={m.plan?.[g.id]} onChanged={refresh} />)}
       </section>
+      {goals.length > 0 && <WhatIf goals={goals} free={m.free} />}
       {adding && <NewGoalDialog onClose={() => setAdding(false)} onSaved={(n) => { fb.ok(`Obiectivul „${n}” e adăugat.`); refresh(); }} />}
     </>
   );

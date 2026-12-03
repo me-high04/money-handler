@@ -7,6 +7,7 @@ import { monthStart, addMonths, dayLabel } from '../lib/dates.js';
 import { lei, leiR, pct } from '../lib/format.js';
 import { catColors } from '../lib/colors.js';
 import Fit from '../components/Fit.jsx';
+import ShoppingList from '../components/ShoppingList.jsx';
 import Money from '../components/Money.jsx';
 import Icon from '../components/Icon.jsx';
 import Info, { Skeleton } from '../components/Info.jsx';
@@ -136,6 +137,8 @@ export default function Shared({ user }) {
           </div>
         </section>
       </div>
+
+      <ShoppingList household={h} />
 
       <section className={`card txlist ${tx.data ? '' : 'reserve'}`}>
         <h2 className="sec-title" style={{ marginBottom: 6 }}>Cheltuieli comune {tx.data && <span className="count">{rows.length}</span>}</h2>

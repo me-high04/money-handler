@@ -30,6 +30,18 @@ const realApi = {
         .order('occurred_on', { ascending: false })
         .order('created_at', { ascending: false })
     ),
+  // tranzacții între două date (inclusiv), pentru rezumatul săptămânii, abonamente, „ce-ar fi dacă”
+  transactionsRange: async (from, to) =>
+    must(await supabase.from('transactions').select('*').eq('user_id', await uid()).gte('occurred_on', from).lte('occurred_on', to).order('occurred_on', { ascending: false })),
+  // toate tranzacțiile, pentru export (în pagini de câte 1000)
+  allTransactions: async () => {
+    const me = await uid(); const out = [];
+    for (let from = 0; ; from += 1000) {
+      const page = must(await supabase.from('transactions').select('*').eq('user_id', me).order('occurred_on').order('created_at').range(from, from + 999));
+      out.push(...page); if (page.length < 1000) break;
+    }
+    return out;
+  },
   recentTransactions: async (limit = 80) =>
     must(await supabase.from('transactions').select('note, raw_text, amount, type, category_id').eq('user_id', await uid()).order('created_at', { ascending: false }).limit(limit)),
   addTransaction: async (row) => must(await supabase.from('transactions').insert(row).select().single()),
@@ -61,6 +73,12 @@ const realApi = {
   createHousehold: async (name, displayName) => must(await supabase.rpc('create_household', { p_name: name, p_display_name: displayName })),
   joinHousehold: async (code, displayName) => must(await supabase.rpc('join_household', { p_code: code, p_display_name: displayName })),
   leaveHousehold: async () => must(await supabase.rpc('leave_household')),
+  // lista de cumpărături comună (RLS: doar casa ta)
+  shopping: async () => must(await supabase.from('shopping_items').select('*').order('done').order('created_at', { ascending: false }).limit(200)),
+  addShopping: async (household_id, text) => must(await supabase.from('shopping_items').insert({ household_id, text }).select().single()),
+  setShoppingDone: async (id, done) => must(await supabase.from('shopping_items').update({ done, done_by: done ? await uid() : null, done_at: done ? new Date().toISOString() : null }).eq('id', id)),
+  deleteShopping: async (id) => must(await supabase.from('shopping_items').delete().eq('id', id)),
+  clearShoppingDone: async () => must(await supabase.from('shopping_items').delete().eq('done', true)),
   // tranzacțiile din categoriile comune ale tuturor din casă, pe o lună (RLS le filtrează)
   sharedTransactions: async (month, categoryIds) =>
     must(

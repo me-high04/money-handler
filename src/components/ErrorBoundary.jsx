@@ -1,6 +1,6 @@
 import { Component } from 'react';
 
-// Dacă ceva crapă într-un ecran, nu lăsăm pagina albă: arătăm un mesaj și un buton de reîncărcare.
+// Dacă ceva crapă într‑un ecran, nu lăsăm pagina albă: arătăm un mesaj și un buton de reîncărcare.
 export default class ErrorBoundary extends Component {
   state = { error: null };
   static getDerivedStateFromError(error) { return { error }; }

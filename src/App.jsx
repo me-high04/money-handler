@@ -13,6 +13,8 @@ import Goals from './pages/Goals.jsx';
 import Report from './pages/Report.jsx';
 import Receipt from './pages/Receipt.jsx';
 import Shared from './pages/Shared.jsx';
+import Settings from './pages/Settings.jsx';
+import AppLock from './components/AppLock.jsx';
 
 export default function App() {
   const [session, setSession] = useState(undefined);
@@ -29,6 +31,7 @@ export default function App() {
 
   return (
     <ErrorBoundary>
+    <AppLock>
     <FeedbackProvider>
     <DataProvider key={session.user.id}>
       <BrowserRouter>
@@ -41,12 +44,14 @@ export default function App() {
             <Route path="raport" element={<Report />} />
             <Route path="bon" element={<Receipt />} />
             <Route path="comun" element={<Shared user={session.user} />} />
+            <Route path="setari" element={<Settings user={session.user} />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         </Routes>
       </BrowserRouter>
     </DataProvider>
     </FeedbackProvider>
+    </AppLock>
     </ErrorBoundary>
   );
 }

@@ -7,6 +7,7 @@ import { monthStart, monthShort, monthLabel } from '../lib/dates.js';
 import { leiR as lei, num, pct } from '../lib/format.js';
 import { catColors } from '../lib/colors.js';
 import Money from '../components/Money.jsx';
+import CalendarCard from '../components/CalendarCard.jsx';
 import { reducedMotion } from '../components/Dialog.jsx';
 import Info, { Skeleton } from '../components/Info.jsx';
 
@@ -30,7 +31,7 @@ export default function Report() {
       <TopBar title="Raport lunar" hello="Încasat vs cheltuit, pe categorii" />
       <MonthSwitch block month={month} setMonth={setMonth} />
       <nav className="jump mobile-only" aria-label="Sari la secțiune">
-        {[['r-sumar', 'Sumar'], ['r-grafic', '6 luni'], ['r-cat', 'Pe categorii']].map(([id, l]) => (
+        {[['r-sumar', 'Sumar'], ['r-cal', 'Calendar'], ['r-grafic', '6 luni'], ['r-cat', 'Pe categorii']].map(([id, l]) => (
           <a key={id} href={`#${id}`} onClick={(e) => { e.preventDefault(); const el = document.getElementById(id); el?.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' }); el?.focus({ preventScroll: true }); }}>{l}</a>
         ))}
       </nav>
@@ -47,9 +48,11 @@ export default function Report() {
           <div className="sub">{Number(last.income) ? (income === Number(last.income) ? 'la fel ca luna trecută' : `${income > Number(last.income) ? '+' : '−'}${num(Math.abs(income - Number(last.income)))} față de luna trecută`) : ' '}</div></div>
         <div className="stat"><div className="label">Cheltuit</div><Money as="b" size="clamp(1.125rem, 3vw + 0.5rem, 1.625rem)" value={spent} />
           <div className="sub" style={{ fontWeight: 700, color: diffPct == null ? undefined : diffPct <= 0 ? 'var(--green)' : 'var(--warn-ink)' }}>{diffPct == null ? ' ' : `${diffPct > 0 ? '+' : diffPct < 0 ? '−' : ''}${Math.abs(diffPct)}% față de luna trecută`}</div></div>
-        <div className="stat"><div className="label" style={{ display: 'flex', alignItems: 'center', gap: 4 }}>Pus deoparte <Info term="deoparte" /></div><Money as="b" size="clamp(1.125rem, 3vw + 0.5rem, 1.625rem)" style={{ color: "#5F3DC4" }} value={saved} />
+        <div className="stat"><div className="label" style={{ display: 'flex', alignItems: 'center', gap: 4 }}>Pus deoparte <Info term="deoparte" /></div><Money as="b" size="clamp(1.125rem, 3vw + 0.5rem, 1.625rem)" style={{ color: "var(--purple)" }} value={saved} />
           <div className="sub">{income ? `${pct(saved, income)}% din venit` : ' '}</div></div>
       </section>
+
+      <CalendarCard month={month} />
 
       <div className="row">
         <section className="card grow stack" id="r-grafic" tabIndex={-1}>

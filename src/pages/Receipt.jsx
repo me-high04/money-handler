@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Icon from '../components/Icon.jsx';
 import Info from '../components/Info.jsx';
@@ -7,7 +7,7 @@ import { TopBar } from '../components/Layout.jsx';
 import CategoryPicker from '../components/CategoryPicker.jsx';
 import { useData } from '../context.jsx';
 import { api } from '../lib/api.js';
-import { extractPdfLines, extractImageLines, parseReceipt, categorizeItem, productKey } from '../lib/receipt.js';
+import { extractPdfLines, extractImageLines, parseReceipt, categorizeItem, productKey, matchShopping } from '../lib/receipt.js';
 import { today } from '../lib/dates.js';
 import { lei } from '../lib/format.js';
 import { catColors } from '../lib/colors.js';
@@ -46,6 +46,30 @@ export default function Receipt() {
   const onFile = async (e) => {
     const f = e.target.files?.[0];
     if (!f) return;
+    await readFile(f);
+    e.target.value = '';
+  };
+  // bon primit prin „Distribuie” din altă aplicație (vezi public/share-target.js)
+  useEffect(() => {
+    if (!categories.length) return; // așteaptă categoriile, ca produsele să fie puse unde trebuie
+    const q = new URLSearchParams(window.location.search).get('shared');
+    if (q == null) return;
+    window.history.replaceState(null, '', '/bon');
+    if (q === '0') { setMsg({ ok: false, text: 'N‑am primit bonul. Deschide aplicația o dată, apoi încearcă din nou „Distribuie” → Money Handler.' }); return; }
+    (async () => {
+      try {
+        const cache = await caches.open('shared-receipt');
+        const res = await cache.match('/shared-receipt-file');
+        if (!res) { setMsg({ ok: false, text: 'N‑am găsit bonul trimis. Încearcă din nou.' }); return; }
+        const blob = await res.blob();
+        const name = decodeURIComponent(res.headers.get('x-file-name') || 'bon');
+        await cache.delete('/shared-receipt-file');
+        await readFile(new File([blob], name, { type: blob.type }));
+      } catch (err) { setMsg({ ok: false, text: humanError(err) }); }
+    })();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [categories.length]);
+  const readFile = async (f) => {
     setBusy(true); setMsg(null);
     try {
       const isPdf = f.type === 'application/pdf' || /\.pdf$/i.test(f.name);
@@ -53,7 +77,7 @@ export default function Receipt() {
       load(parseReceipt(lines));
     }
     catch (err) { setMsg({ ok: false, text: `Nu am putut citi fișierul. Verifică să fie PDF, PNG sau JPG. (${humanError(err)})` }); }
-    finally { setBusy(false); setProgress(null); e.target.value = ''; }
+    finally { setBusy(false); setProgress(null); }
   };
 
   const sum = bon ? round2(bon.items.reduce((a, i) => a + Number(i.price || 0), 0)) : 0;
@@ -103,6 +127,16 @@ export default function Receipt() {
           occurred_on: bon.date || today()
         });
       }
+      // bifează din lista de cumpărături comună ce era pe bon
+      try {
+        const hh = await api.household();
+        if (hh) {
+          const open = (await api.shopping()).filter((i) => !i.done);
+          const hit = matchShopping(open, bon.items.map((i) => i.name));
+          for (const i of hit) await api.setShoppingDone(i.id, true);
+          if (hit.length) setTimeout(() => fb.info(`Am bifat din lista comună: ${hit.map((i) => i.text).join(', ')}.`), 400);
+        }
+      } catch { /* lista e un bonus; bonul s‑a salvat oricum */ }
       fb.ok(`Bon salvat: ${lei(sum)} în ${groups.length} ${groups.length === 1 ? 'categorie' : 'categorii'}.`, { ms: 5000, action: { label: 'Vezi', run: () => navigate('/tranzactii') } });
       setBon(null);
       refresh();
@@ -123,6 +157,7 @@ export default function Receipt() {
             {busy ? <span className="stack" style={{ gap: 8, alignItems: 'center', width: '100%' }}>Citesc bonul…{progress != null ? ` ${progress}%` : ''}<span className="progress" aria-hidden="true"><span style={{ transform: `scaleX(${(progress ?? 15) / 100})` }} /></span></span>
               : <><Icon name="receipt" size="1.75rem" /> Încarcă bonul (PDF sau poză)</>}
           </button>
+          <div className="small muted share-hint"><Icon name="share" size="1rem" /><span>Mai repede: în Lidl Plus deschide bonul → <b>Distribuie</b> → <b>Money Handler</b>. (Pe Android, cu aplicația instalată pe ecranul principal.)</span></div>
           <div className="small muted">Bonul rămâne la tine în telefon: îl citesc direct aici, nu‑l trimit nicăieri. În aplicație se salvează doar sumele pe categorii.</div>
           {!pasting && <button type="button" className="chip" style={{ alignSelf: 'flex-start' }} onClick={() => setPasting(true)}>Am bonul ca text (din email)</button>}
           {pasting && (
@@ -145,7 +180,7 @@ export default function Receipt() {
               <label className="lbl" style={{ flex: '2 1 160px' }}>Magazin<input className="input" value={bon.store} placeholder="ex. Lidl" onChange={(e) => setBon({ ...bon, store: e.target.value })} /></label>
               <label className="lbl" style={{ flex: '1 1 140px' }}>Data<input className="input" type="date" value={bon.date} onChange={(e) => setBon({ ...bon, date: e.target.value })} /></label>
             </div>
-            <div className="small muted">{bon.items.length} produse · apasă pe categorie ca s-o schimbi (o țin minte pentru data viitoare)</div>
+            <div className="small muted">{bon.items.length} produse · apasă pe categorie ca s‑o schimbi (o țin minte pentru data viitoare)</div>
             <div>
               {bon.items.map((it, i) => {
                 const tc = top(it.categoryId);

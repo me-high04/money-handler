@@ -5,8 +5,10 @@ import Icon from '../components/Icon.jsx';
 import Money from '../components/Money.jsx';
 import Info, { Skeleton } from '../components/Info.jsx';
 import { useFeedback, useUnsavedWarning } from '../components/Feedback.jsx';
+import Subscriptions from '../components/Subscriptions.jsx';
 import { TopBar } from '../components/Layout.jsx';
 import { useData, useLoad } from '../context.jsx';
+import CategorySelect from '../components/CategorySelect.jsx';
 import { humanError as humanErr } from '../components/Feedback.jsx';
 import { api } from '../lib/api.js';
 import { lei, leiR } from '../lib/format.js';
@@ -21,25 +23,6 @@ const nextDate = (day) => {
   if (Math.min(day, last(y, m)) < now.getDate()) { m += 1; if (m > 11) { m = 0; y += 1; } }
   return `${Math.min(day, last(y, m))} ${MONTHS[m].slice(0, 3)}`;
 };
-
-function CategorySelect({ kind, value, onChange }) {
-  const { categories } = useData();
-  const tops = categories.filter((c) => !c.parent_id && c.kind === kind);
-  return (
-    <select className="input" value={value} onChange={(e) => onChange(e.target.value)}>
-      <option value="">Alege categoria…</option>
-      {tops.map((t) => {
-        const kids = categories.filter((c) => c.parent_id === t.id);
-        return kids.length ? (
-          <optgroup key={t.id} label={t.name}>
-            <option value={t.id}>{t.name} (general)</option>
-            {kids.map((k) => <option key={k.id} value={k.id}>{k.name}</option>)}
-          </optgroup>
-        ) : <option key={t.id} value={t.id}>{t.name}</option>;
-      })}
-    </select>
-  );
-}
 
 const EMPTY = (type = 'expense') => ({ name: '', amount: '', day: String(new Date().getDate()), type, category_id: '' });
 const isDirty = (f) => Boolean(f.name.trim() || f.amount.trim() || f.category_id);
@@ -57,7 +40,7 @@ function RecurringForm({ form, setForm, onSaved, inDialog }) {
     const amount = Number(String(form.amount).replace(/\s/g, '').replace(/\.(?=\d{3}\b)/g, '').replace(',', '.'));
     const day = Number(form.day);
     if (!(amount > 0)) { setMsg({ f: 'amount', t: 'Scrie suma, de ex. 150 sau 49,99.' }); amountRef.current?.focus(); return; }
-    if (!form.name.trim()) { setMsg({ f: 'name', t: 'Dă-i un nume, ca s-o recunoști în listă.' }); document.getElementById(fid('name'))?.focus(); return; }
+    if (!form.name.trim()) { setMsg({ f: 'name', t: 'Dă-i un nume, ca s‑o recunoști în listă.' }); document.getElementById(fid('name'))?.focus(); return; }
     if (!(day >= 1 && day <= 31)) { setMsg({ f: 'day', t: 'Ziua trebuie să fie între 1 și 31.' }); document.getElementById(fid('day'))?.focus(); return; }
     savingRef.current = true; setSaving(true); setMsg(null);
     try {
@@ -180,6 +163,7 @@ export default function Recurring() {
               );
             })}
           </section>
+          <Subscriptions rules={data} />
         </div>
         <div className="side desktop-only"><RecurringForm form={form} setForm={setForm} onSaved={(f) => onSaved(f)} /></div>
       </div>

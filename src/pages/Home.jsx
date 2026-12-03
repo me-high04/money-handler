@@ -12,6 +12,10 @@ import Money from '../components/Money.jsx';
 import Icon from '../components/Icon.jsx';
 import Info, { Skeleton } from '../components/Info.jsx';
 import { useFeedback } from '../components/Feedback.jsx';
+import { spendPerDay, weekSummary, lastWeek } from '../lib/insights.js';
+import { dayLabel } from '../lib/dates.js';
+
+const isoDaysAgo = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 
 // Recurențe care vin în următoarele 3 zile (din luna curentă)
 const upcoming = (rules) => {
@@ -29,7 +33,8 @@ const upcoming = (rules) => {
 export default function Home({ user }) {
   const month = monthStart();
   const m = useMonth(month);
-  const { label } = useData();
+  const { label, top } = useData();
+  const wk = useLoad(() => api.transactionsRange(isoDaysAgo(70), isoDaysAgo(0)), []);
   const { openAdd } = useOutletContext() || {};
   const fb = useFeedback();
   const hh = useLoad(() => api.household(), []);
@@ -43,6 +48,9 @@ export default function Home({ user }) {
   const soon = upcoming(rec.data);
   const todo = (unknown.length ? 1 : 0) + soon.length;
   const goals = m.goals || [];
+  const pace = m.cur && rec.data ? spendPerDay({ balance: m.cur.balance, rules: rec.data }) : null;
+  const week = wk.data ? weekSummary(wk.data, (id) => top(id)?.name) : null;
+  const lw = lastWeek();
 
   const logout = async () => {
     if (await fb.confirm({ title: 'Ieși din cont?', body: 'Datele rămân salvate. Ca să le vezi din nou, intri cu același email.', confirm: 'Ieși din cont' })) supabase.auth.signOut();
@@ -50,7 +58,7 @@ export default function Home({ user }) {
 
   return (
     <>
-      <TopBar hello={hello} title={title} />
+      <TopBar hello={hello} title={title} actions={<Link to="/setari" className="iconbtn mobile-only" aria-label="Setări"><Icon name="gear" size="1.25rem" /></Link>} />
       {m.error && <div className="err" role="alert">{m.error}</div>}
 
       {/* 1. Starea principală */}
@@ -61,6 +69,11 @@ export default function Home({ user }) {
           <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
             <div className="mini"><div className="label">Încasat</div><Money as="b" size="clamp(1rem, 3vw + 0.4rem, 1.25rem)" value={m.cur ? m.cur.income : null} /></div>
             <div className="mini"><div className="label">Cheltuit</div><Money as="b" size="clamp(1rem, 3vw + 0.4rem, 1.25rem)" value={m.cur ? m.cur.expenses : null} /></div>
+          </div>
+          <div className="pace" aria-live="polite">
+            {!pace ? <span className="pace-skel" /> : pace.over
+              ? <><Icon name="alert" size="1.1rem" /><span><b>Ai depășit</b> ce ți‑a rămas{pace.reserved > 0 ? `, ținând cont de ${lei(pace.reserved)} recurente care mai vin` : ''}. Încearcă să nu mai cheltui luna asta.</span></>
+              : <><Icon name="wallet" size="1.1rem" /><span>Poți cheltui <b className="nowrap">~{lei(pace.perDay)}/zi</b> până pe {new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0).getDate()}{pace.reserved > 0 ? <> · am lăsat deoparte {lei(pace.reserved)} pentru recurentele care mai vin</> : ''}</span></>}
           </div>
           <button type="button" className="btn hero-add mobile-only" onClick={() => openAdd?.()}><Icon name="plus" size="1.25rem" stroke={2.6} /> Adaugă cheltuială sau venit</button>
         </section>
@@ -94,6 +107,27 @@ export default function Home({ user }) {
         </section>
       )}
 
+      {/* Rezumatul săptămânii trecute */}
+      {week && week.count > 0 && (
+        <section className="card week" aria-labelledby="h-week">
+          <div className="sec-head">
+            <h2 id="h-week" className="sec-title">Săptămâna trecută</h2>
+            <span className="small muted">{dayLabel(lw.from)} – {dayLabel(lw.to)}</span>
+          </div>
+          <div className="week-row">
+            <Money as="div" className="week-total" size="1.75rem" value={week.total} />
+            {week.diffPct != null && (
+              <span className={`badge ${week.diffPct > 10 ? 'warn' : 'ok'}`}>
+                <Icon name={week.diffPct > 10 ? 'alert' : 'check'} size="0.85rem" /> {Math.abs(week.diffPct)}% {week.diffPct >= 0 ? 'peste' : 'sub'} media ta
+              </span>
+            )}
+          </div>
+          <div className="small muted">
+            {week.count} {week.count === 1 ? 'cheltuială' : 'cheltuieli'}{week.top ? <> · cel mai mult la <b style={{ color: 'var(--ink)' }}>{week.top.name}</b> ({lei(week.top.total)})</> : ''}{week.avg ? ` · media ta: ${lei(Math.round(week.avg))}/săptămână` : ''}
+          </div>
+        </section>
+      )}
+
       {/* 3. Acțiuni rapide */}
       <nav className="quick" aria-label="Acțiuni rapide">
         <Link to="/bon" className="quick-a"><span className="qi" style={{ background: '#E6FCF5', color: '#087F5B' }}><Icon name="receipt" /></span><span><b>Bon digital</b><span className="small muted">PDF sau poză → pe categorii</span></span></Link>
@@ -101,7 +135,7 @@ export default function Home({ user }) {
         <Link to="/comun" className="quick-a"><span className="qi" style={{ background: '#FFF0F6', color: '#A61E4D' }}><Icon name="users" /></span><span><b>Comun</b><span className="small muted ellipsis" style={{ display: 'block' }}>{hh.data ? `${hh.data.name} · ${hh.data.members.map((x) => x.display_name).join(', ')}` : 'Cheltuieli pe casă, împreună'}</span></span></Link>
       </nav>
 
-      {/* 4. Pe ce s-au dus banii + sfatul lunii */}
+      {/* 4. Pe ce s‑au dus banii + sfatul lunii */}
       <div className="row">
         <section className="card grow stack" aria-labelledby="h-cats">
           <div className="sec-head">
@@ -140,7 +174,10 @@ export default function Home({ user }) {
         )}
       </section>
 
-      <button type="button" className="linkrow mobile-only" style={{ alignSelf: 'center', color: 'var(--muted)' }} onClick={logout}><Icon name="logout" size="1rem" /> Ieși din cont</button>
+      <div className="mobile-only" style={{ display: 'flex', justifyContent: 'center', gap: '1.5rem', flexWrap: 'wrap' }}>
+        <Link to="/setari" className="linkrow" style={{ color: 'var(--muted)', alignSelf: 'center' }}><Icon name="gear" size="1rem" /> Setări și export</Link>
+        <button type="button" className="linkrow" style={{ color: 'var(--muted)', alignSelf: 'center' }} onClick={logout}><Icon name="logout" size="1rem" /> Ieși din cont</button>
+      </div>
     </>
   );
 }

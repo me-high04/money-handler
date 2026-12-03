@@ -8,6 +8,10 @@ import '@fontsource/dm-sans/latin-ext-500.css';
 import '@fontsource/dm-sans/latin-700.css';
 import '@fontsource/dm-sans/latin-ext-700.css';
 import './styles.css';
+import { applyTheme, watchSystemTheme } from './lib/theme.js';
+
+applyTheme();
+watchSystemTheme();
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
