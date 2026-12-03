@@ -8,6 +8,7 @@ import { lei, leiR, pct } from '../lib/format.js';
 import { catColors } from '../lib/colors.js';
 import Fit from '../components/Fit.jsx';
 import ShoppingList from '../components/ShoppingList.jsx';
+import HouseholdGoals from '../components/HouseholdGoals.jsx';
 import Money from '../components/Money.jsx';
 import Icon from '../components/Icon.jsx';
 import Info, { Skeleton } from '../components/Info.jsx';
@@ -137,6 +138,8 @@ export default function Shared({ user }) {
           </div>
         </section>
       </div>
+
+      <HouseholdGoals household={h} colorOf={colorOf} meId={user.id} />
 
       <ShoppingList household={h} />
 

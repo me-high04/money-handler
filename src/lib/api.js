@@ -79,6 +79,13 @@ const realApi = {
   setShoppingDone: async (id, done) => must(await supabase.from('shopping_items').update({ done, done_by: done ? await uid() : null, done_at: done ? new Date().toISOString() : null }).eq('id', id)),
   deleteShopping: async (id) => must(await supabase.from('shopping_items').delete().eq('id', id)),
   clearShoppingDone: async () => must(await supabase.from('shopping_items').delete().eq('done', true)),
+  // obiective comune ale casei
+  householdGoals: async () => must(await supabase.from('household_goals').select('*').order('status').order('deadline', { ascending: true, nullsFirst: false }).order('created_at')),
+  householdGoalTotals: async () => must(await supabase.rpc('household_goal_totals')),
+  addHouseholdGoal: async (household_id, row) => must(await supabase.from('household_goals').insert({ household_id, ...row }).select().single()),
+  updateHouseholdGoal: async (id, patch) => must(await supabase.from('household_goals').update(patch).eq('id', id)),
+  deleteHouseholdGoal: async (id) => must(await supabase.from('household_goals').delete().eq('id', id)),
+  contributeHouseholdGoal: async (goal, amount) => must(await supabase.rpc('contribute_household_goal', { p_goal: goal, p_amount: amount })),
   // tranzacțiile din categoriile comune ale tuturor din casă, pe o lună (RLS le filtrează)
   sharedTransactions: async (month, categoryIds) =>
     must(
