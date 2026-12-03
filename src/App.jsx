@@ -14,16 +14,23 @@ import Report from './pages/Report.jsx';
 import Receipt from './pages/Receipt.jsx';
 import Shared from './pages/Shared.jsx';
 import Settings from './pages/Settings.jsx';
+import Splash from './components/Splash.jsx';
+
+const nameOf = (email) => { const n = (email || '').split('@')[0].split(/[._-]/)[0]; return n ? n.charAt(0).toUpperCase() + n.slice(1) : ''; };
 
 export default function App() {
   const [session, setSession] = useState(undefined);
+  return (<><AppInner session={session} setSession={setSession} /><Splash name={session ? nameOf(session.user.email) : ''} /></>);
+}
+
+function AppInner({ session, setSession }) {
 
   useEffect(() => {
     if (import.meta.env.VITE_MOCK === '1') { setSession({ user: { id: 'mock', email: 'mihai@example.com' } }); return undefined; }
     supabase.auth.getSession().then(({ data }) => setSession(data.session));
     const { data } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
     return () => data.subscription.unsubscribe();
-  }, []);
+  }, [setSession]);
 
   if (session === undefined) return <div className="boot" aria-busy="true"><span className="boot-dot" /><span className="sr-only">Se încarcă…</span></div>;
   if (!session) return <Login />;
