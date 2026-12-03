@@ -11,6 +11,7 @@ import './styles.css';
 import { applyTheme, watchSystemTheme } from './lib/theme.js';
 
 applyTheme();
+try { localStorage.removeItem('mh-lock'); } catch { /* nimic */ }
 watchSystemTheme();
 
 ReactDOM.createRoot(document.getElementById('root')).render(

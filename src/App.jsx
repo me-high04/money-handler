@@ -14,7 +14,6 @@ import Report from './pages/Report.jsx';
 import Receipt from './pages/Receipt.jsx';
 import Shared from './pages/Shared.jsx';
 import Settings from './pages/Settings.jsx';
-import AppLock from './components/AppLock.jsx';
 
 export default function App() {
   const [session, setSession] = useState(undefined);
@@ -31,7 +30,6 @@ export default function App() {
 
   return (
     <ErrorBoundary>
-    <AppLock>
     <FeedbackProvider>
     <DataProvider key={session.user.id}>
       <BrowserRouter>
@@ -51,7 +49,6 @@ export default function App() {
       </BrowserRouter>
     </DataProvider>
     </FeedbackProvider>
-    </AppLock>
     </ErrorBoundary>
   );
 }
