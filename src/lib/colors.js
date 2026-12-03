@@ -12,6 +12,7 @@ const MAP = {
   'Animale': { ring: '#A9744F', bg: '#F3E6DA', fg: '#6B4226' },
   'Datorii trimise': { ring: '#5C677D', bg: '#E9ECF2', fg: '#3B4558' },
   'Țigări & tutun': { ring: '#8D6E63', bg: '#EFE5E1', fg: '#5D4037' },
+  'Alcool': { ring: '#9C36B5', bg: '#F8F0FC', fg: '#7A2491' },
   'Donații': { ring: '#0CA678', bg: '#C3FAE8', fg: '#087F5B' },
   'Altele': { ring: '#868E96', bg: '#E9ECEF', fg: '#495057' }
 };

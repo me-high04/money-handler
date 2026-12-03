@@ -119,6 +119,20 @@ describe('țigări', () => {
   });
 });
 
+describe('alcool', () => {
+  const a = [
+    { id: 'alc', name: 'Alcool', kind: 'expense', parent_id: null, keywords: ['alcool', 'bauturi'] },
+    { id: 'alcm', name: 'La magazin', kind: 'expense', parent_id: 'alc', keywords: ['bere', 'beri', 'vin', 'rom', 'vodka', 'neumarkt', 'ciucas', 'whisky'] },
+    { id: 'alcb', name: 'La bar', kind: 'expense', parent_id: 'alc', keywords: ['bar', 'la bar', 'pub', 'cocktail', 'bere la bar'] },
+    { id: 'ies', name: 'Ieșiri în oraș', kind: 'expense', parent_id: 'dis', keywords: ['club', 'concert'] },
+    { id: 'veg', name: 'Supermarket', kind: 'expense', parent_id: null, keywords: ['lidl'] }
+  ];
+  const c = (x) => parseEntry(x, { categories: a }).categoryId;
+  it('de la magazin', () => { for (const x of ['12 bere', '30 neumarkt', '45 vin', '80 vodka', '9 ciucas', '120 whisky']) expect(c(x)).toBe('alcm'); });
+  it('la bar', () => { for (const x of ['60 bar', '45 bere la bar', '90 pub', '40 cocktail']) expect(c(x)).toBe('alcb'); });
+  it('clubul rămâne la ieșiri; vinetele nu sunt vin', () => { expect(c('100 club')).toBe('ies'); expect(c('12 vinete')).toBe(null); });
+});
+
 describe('recommendations', () => {
   const now = new Date(2026, 11, 1); // 1 dec 2026
   it('free monthly averages last 3 closed months without savings', () => {

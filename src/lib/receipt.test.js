@@ -41,8 +41,21 @@ const cats = [
   { id: 'pat', name: 'Patiserie', kind: 'expense' },
   { id: 'caf', name: 'Cafea', kind: 'expense' },
   { id: 'anim', name: 'Animale', kind: 'expense' },
-  { id: 'tut', name: 'Țigări & tutun', kind: 'expense' }
+  { id: 'tut', name: 'Țigări & tutun', kind: 'expense' },
+  { id: 'alc', name: 'Alcool', kind: 'expense' },
+  { id: 'alcm', name: 'La magazin', kind: 'expense' }
 ];
+
+describe('alcool pe bon', () => {
+  it('berea, vinul, spirtoasele → Alcool › La magazin', () => {
+    for (const n of ['NEUMARKT BERE BL 5,2%', 'BERE CIUCAS 0.5L', 'VIN ROSU JIDVEI', 'ROM KRAKEN 0.7L', 'VODKA STALINSKAYA', 'WHISKY JAMESON', 'LICHIOR DE CAFEA', 'SAMPANIE', 'URSUS 6X0.5L'])
+      expect(categorizeItem(n, { categories: cats })).toBe('alcm');
+  });
+  it('dar nu: fără alcool, oțet, esență, vinete', () => {
+    for (const n of ['BERE FARA ALCOOL', 'BERGENBIER 0.0%', 'OTET DE VIN', 'ESENTA DE ROM', 'VINETE', 'CIOCOLATA CU ROM'])
+      expect(categorizeItem(n, { categories: cats })).toBe('sup');
+  });
+});
 
 describe('parseReceipt', () => {
   it('Lidl: produse, cantități, reduceri, total, dată', () => {

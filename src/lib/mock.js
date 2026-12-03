@@ -12,7 +12,8 @@ const categories = [
   C('pat', 'Patiserie', 'expense', 'man', ['covrig', 'patiserie']),
   C('tr', 'Transport'), C('taxi', 'Taxi', 'expense', 'tr', ['bolt', 'uber']), C('pub', 'Transport public', 'expense', 'tr', ['metrou']),
   C('abo', 'Abonamente'), C('str', 'Streaming', 'expense', 'abo', ['netflix', 'spotify']),
-  C('dis', 'Distracție'), C('hob', 'Hobby', 'expense', 'dis', ['corzi']), C('ies', 'Ieșiri în oraș', 'expense', 'dis', ['bere', 'bar']),
+  C('dis', 'Distracție'), C('hob', 'Hobby', 'expense', 'dis', ['corzi']), C('ies', 'Ieșiri în oraș', 'expense', 'dis', ['club', 'concert']),
+  C('alc', 'Alcool'), C('alcm', 'La magazin', 'expense', 'alc', ['bere', 'vin', 'rom', 'vodka', 'neumarkt', 'ciucas']), C('alcb', 'La bar', 'expense', 'alc', ['bar', 'la bar', 'pub', 'cocktail']),
   C('san', 'Sănătate'), C('far', 'Farmacie', 'expense', 'san', ['farmacie']),
   C('alt', 'Altele'), C('anim', 'Animale', 'expense', null, ['pisici']), C('eco', 'Economii / Obiective', 'expense', null, ['economii'], true),
   C('sal', 'Salariu', 'income', null, ['salariu']), C('free', 'Freelance', 'income', null, ['factura'])

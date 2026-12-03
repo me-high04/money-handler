@@ -247,6 +247,11 @@ function autocorrect(items, total) {
 
 // ---------- Categorisirea produselor ----------
 // Dicționar de produse → subcategorie. Ce nu se potrivește rămâne la Supermarket.
+// Alcool: înainte de restul (ex. „lichior de cafea” e alcool, nu cafea). Se pune la Alcool › La magazin.
+const ALCOHOL = ['bere', 'beri', 'vin', 'vinuri', 'rom', 'vodka', 'votca', 'whisky', 'whiskey', 'gin', 'tequila', 'brandy', 'coniac', 'palinca', 'tuica', 'horinca', 'lichior', 'sampanie', 'prosecco', 'spumant', 'cidru', 'vermut', 'sangria', 'neumarkt', 'ciucas', 'ursus', 'timisoreana', 'bergenbier', 'silva', 'stella artois', 'heineken', 'tuborg', 'peroni', 'corona', 'carlsberg', 'skol', 'becks', 'staropramen', 'pilsner', 'leffe', 'grimbergen', 'jagermeister', 'jack daniel', 'johnnie walker', 'jameson', 'ballantine', 'bacardi', 'captain morgan', 'havana club', 'kraken', 'absolut', 'finlandia', 'smirnoff', 'stalinskaya', 'metaxa', 'alexandrion', 'martini', 'aperol', 'baileys', 'campari', 'jidvei', 'cotnari', 'murfatlar', 'recas', 'cramele', 'bax'];
+// …dar nu „bere fără alcool”, „oțet de vin”, „esență de rom”, „ciocolată cu rom”
+const NOT_ALCOHOL = ['fara alcool', 'zero alcool', 'alcohol free', 'alcoolfree', 'otet', 'esenta', 'aroma', 'ciocolata', 'praline', 'bomboane', 'savarina', 'baba', 'prajitura', 'tort'];
+
 const PRODUCTS = {
   'Îngrijire': ['sampon', 'gel de dus', 'gel dus', 'sapun', 'pasta de dinti', 'pasta dinti', 'periuta', 'apa de gura', 'deodorant', 'antiperspirant', 'crema', 'lotiune', 'balsam de par', 'balsam par', 'masca par', 'lame', 'aparat de ras', 'aparat ras', 'spuma de ras', 'spuma ras', 'gel de ras', 'servetele umede', 'absorbante', 'tampoane', 'dischete', 'betisoare', 'parfum', 'fond de ten', 'rimel', 'ruj', 'oja', 'nivea', 'dove', 'colgate', 'gillette', 'garnier', 'rexona', 'head shoulders', 'palmolive', 'elmex', 'sensodyne', 'axe', 'old spice', 'cien', 'balea'],
   'Casă & curățenie': ['detergent', 'balsam rufe', 'balsam de rufe', 'ariel', 'persil', 'lenor', 'perwoll', 'fairy', 'domestos', 'cif', 'clor', 'bref', 'solutie', 'spray curatat', 'bureti', 'burete', 'laveta', 'lavete', 'saci menaj', 'saci gunoi', 'saci de gunoi', 'hartie igienica', 'prosoape hartie', 'prosop hartie', 'prosop bucatarie', 'prosoape bucatarie', 'sacosa', 'sacose', 'servetele', 'folie', 'hartie de copt', 'pungi', 'punga', 'bec', 'becuri', 'baterii', 'lumanari', 'odorizant', 'mr proper', 'vanish', 'calgon', 'finish', 'tablete vase', 'sare vase', 'w5', 'formil'],
@@ -270,6 +275,10 @@ export function categorizeItem(name, { categories = [], rules = [] } = {}) {
   if (learned && categories.some((c) => c.id === learned.category_id)) return learned.category_id;
 
   const byName = (nm) => categories.find((c) => c.name === nm && c.kind === 'expense')?.id;
+  if (ALCOHOL.some((k) => has(k)) && !NOT_ALCOHOL.some((k) => has(k)) && !/\b0[.,]0\b/.test(normalize(name))) {
+    const id = byName('La magazin') || byName('Alcool');
+    if (id) return id;
+  }
   for (const [cat, kws] of Object.entries(PRODUCTS)) {
     if (kws.some((k) => has(k))) {
       const id = byName(cat);
