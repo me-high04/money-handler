@@ -169,3 +169,26 @@ describe('categorizeItem', () => {
     expect(productKey('LAPTE ZUZU 1.5% 1L')).toBe('lapte zuzu');
   });
 });
+
+describe('bon Lidl Plus cu cantități citite greșit (2,000 → 2,800) și reduceri', () => {
+  const lines = readFileSync(new URL('./__fixtures__lidl2.txt', import.meta.url), 'utf8').split('\n').filter(Boolean);
+  const r = parseReceipt(lines);
+  it('prețul tipărit câștigă, antetul „Lei” nu e produs, totalul iese exact', () => {
+    expect(r.items.map((i) => i.name)).not.toContain('Lei');
+    expect(r.items.length).toBe(10);
+    expect(Math.round(r.items.reduce((a, i) => a + i.price, 0) * 100) / 100).toBe(89.63);
+    expect(r.total).toBe(89.63);
+  });
+  it('reducerile Lidl Plus se scad și cantitatea se reface', () => {
+    const by = Object.fromEntries(r.items.map((i) => [i.name, i]));
+    expect(by['Servetele cosmetice'].price).toBe(4.49);
+    expect(by['Cascaval Dalia'].price).toBe(17.98);
+    expect(by['Cascaval Dalia'].qty).toBe(2);
+    expect(by['Balsam rufe premium'].qty).toBe(2);
+    expect(by['Ardei gras rosu'].price).toBe(3.15);
+  });
+  it('„Cârnați de bere” e mâncare, nu alcool', () => {
+    expect(categorizeItem('Carnati de bere', { categories: cats })).toBe('sup');
+    expect(categorizeItem('Bere Ciucas 0,5L', { categories: cats })).toBe('alcm');
+  });
+});

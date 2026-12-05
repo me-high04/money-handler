@@ -65,7 +65,9 @@ export async function extractImageLines(file, onProgress) {
   try {
     const img = await prepareImage(file);
     const { data } = await worker.recognize(img);
-    return data.text.split('\n').map((l) => l.trim()).filter(Boolean);
+    const lines = data.text.split('\n').map((l) => l.trim()).filter(Boolean);
+    globalThis.__receiptOcr = lines; // pentru depanare (ultimul bon citit)
+    return lines;
   } finally {
     await worker.terminate();
   }
@@ -164,9 +166,12 @@ export function parseReceipt(lines) {
       const nextIsThisItem = next && Math.abs(toNum(next[2]) - lineTotal) < 0.011;
       // „sigur” = prețul e confirmat de cantitate × preț unitar (nu-l atinge corecția automată)
       const sure = !!q[3] && Math.abs(Math.round(qty * toNum(q[2]) * 100) / 100 - lineTotal) < 0.011;
-      if (pendingName && !nextIsThisItem) { items.push({ name: pendingName, qty, price: lineTotal, sure }); pendingName = null; }
+      // rândul următor e un produs cu preț (formatul Lidl: cantitatea deasupra produsului) → cantitatea e a lui;
+      // un „nume” rămas deasupra (ex. antetul coloanei „Lei”) nu e produs
+      const nextIsItem = !!next && !DISCOUNT.test(next[1]) && !SKIP.some((r) => r.test(clean[i + 1]));
+      if (pendingName && !nextIsThisItem && !nextIsItem && !HEADER.test(pendingName)) { items.push({ name: pendingName, qty, price: lineTotal, sure }); pendingName = null; }
       else if (!nextIsThisItem && last && last.qty === 1 && Math.abs(last.price - lineTotal) < 0.011) { last.qty = qty; last.sure = true; } // cantitatea vine sub produs
-      else { pendingQty = { qty, lineTotal }; pendingName = null; }
+      else { pendingQty = { qty, lineTotal, unit: toNum(q[2]), kg: /kg|g\b|l\b|ml/i.test(l) }; pendingName = null; }
       continue;
     }
     if (SKIP.some((r) => r.test(l))) { pendingName = null; continue; }
@@ -188,7 +193,7 @@ export function parseReceipt(lines) {
     if (lone) {
       const v = toNum(lone[1]);
       const last = items[items.length - 1];
-      if ((v < 0 || (pendingName && DISCOUNT.test(pendingName))) && last) last.price = Math.round((last.price - Math.abs(v)) * 100) / 100;
+      if ((v < 0 || (pendingName && DISCOUNT.test(pendingName))) && last) discount(last, Math.abs(v));
       else if (pendingName && v > 0) items.push({ name: pendingName, qty: pendingQty?.qty || 1, price: v });
       pendingName = null; pendingQty = null;
       continue;
@@ -201,12 +206,20 @@ export function parseReceipt(lines) {
       if (price < 0 || DISCOUNT.test(name)) {
         // reducere → se scade din produsul de deasupra
         const last = items[items.length - 1];
-        if (last) last.price = Math.round((last.price - Math.abs(price)) * 100) / 100;
+        if (last) discount(last, Math.abs(price));
         pendingName = null;
         continue;
       }
       const confirmed = !!pendingQty && Math.abs(pendingQty.lineTotal - price) <= 0.01;
-      items.push({ name, qty: pendingQty?.qty || 1, price: pendingQty && !confirmed ? pendingQty.lineTotal : price, sure: confirmed });
+      if (pendingQty && !confirmed) {
+        // cantitate × preț unitar ≠ prețul tipărit: de obicei OCR a citit greșit cantitatea („2,000” → „2,800”).
+        // Păstrăm prețul tipărit și refacem cantitatea; varianta calculată rămâne de rezervă, verificată cu totalul.
+        const q2 = pendingQty.unit ? price / pendingQty.unit : pendingQty.qty;
+        const qty = Math.abs(q2 - Math.round(q2)) < 0.02 ? Math.round(q2) : Math.round(q2 * 1000) / 1000;
+        items.push({ name, qty: qty || pendingQty.qty, price, alt: pendingQty.lineTotal, sure: false });
+      } else {
+        items.push({ name, qty: pendingQty?.qty || 1, price, sure: confirmed });
+      }
       pendingQty = null;
       pendingName = null;
       continue;
@@ -216,8 +229,24 @@ export function parseReceipt(lines) {
   }
 
   const out = items.filter((it) => it.price > 0);
+  useAltIfItFixesTotal(out, total);
   autocorrect(out, total);
-  return { store, date, total, items: out.map(({ sure, ...it }) => it) };
+  return { store, date, total, items: out.map(({ sure, alt, ...it }) => it) };
+}
+
+// reducerea se scade din produsul de deasupra (și din varianta lui de rezervă)
+function discount(it, v) {
+  it.price = Math.round((it.price - v) * 100) / 100;
+  if (it.alt != null) it.alt = Math.round((it.alt - v) * 100) / 100;
+}
+
+// Dacă totalul nu iese, iar folosirea cantitate × preț unitar la UN SINGUR produs îl face exact, o folosim pe aceea
+function useAltIfItFixesTotal(items, total) {
+  if (total == null) return;
+  const sum = items.reduce((a, i) => a + i.price, 0);
+  if (Math.abs(sum - total) < 0.005) return;
+  const hits = items.filter((it) => it.alt != null && Math.abs(sum - it.price + it.alt - total) < 0.005);
+  if (hits.length === 1) { const it = hits[0]; it.price = it.alt; it.sure = true; }
 }
 
 // OCR confundă uneori cifre (1↔7, 5↔6, 3↔8…). Dacă suma produselor nu bate cu totalul și o SINGURĂ
@@ -250,11 +279,16 @@ function autocorrect(items, total) {
 // Alcool: înainte de restul (ex. „lichior de cafea” e alcool, nu cafea). Se pune la Alcool › La magazin.
 const ALCOHOL = ['bere', 'beri', 'vin', 'vinuri', 'rom', 'vodka', 'votca', 'whisky', 'whiskey', 'gin', 'tequila', 'brandy', 'coniac', 'palinca', 'tuica', 'horinca', 'lichior', 'sampanie', 'prosecco', 'spumant', 'cidru', 'vermut', 'sangria', 'neumarkt', 'ciucas', 'ursus', 'timisoreana', 'bergenbier', 'silva', 'stella artois', 'heineken', 'tuborg', 'peroni', 'corona', 'carlsberg', 'skol', 'becks', 'staropramen', 'pilsner', 'leffe', 'grimbergen', 'jagermeister', 'jack daniel', 'johnnie walker', 'jameson', 'ballantine', 'bacardi', 'captain morgan', 'havana club', 'kraken', 'absolut', 'finlandia', 'smirnoff', 'stalinskaya', 'metaxa', 'alexandrion', 'martini', 'aperol', 'baileys', 'campari', 'jidvei', 'cotnari', 'murfatlar', 'recas', 'cramele', 'bax'];
 // …dar nu „bere fără alcool”, „oțet de vin”, „esență de rom”, „ciocolată cu rom”
-const NOT_ALCOHOL = ['fara alcool', 'zero alcool', 'alcohol free', 'alcoolfree', 'otet', 'esenta', 'aroma', 'ciocolata', 'praline', 'bomboane', 'savarina', 'baba', 'prajitura', 'tort'];
+const NOT_ALCOHOL = ['fara alcool', 'zero alcool', 'alcohol free', 'alcoolfree', 'otet', 'esenta', 'aroma', 'ciocolata', 'praline', 'bomboane', 'savarina', 'baba', 'prajitura', 'tort', 'carnati', 'carnat', 'carnaciori', 'crenvursti', 'mici', 'mustar', 'paine', 'sos', 'marinata', 'marinada', 'drojdie', 'aluat', 'friptura', 'cascaval', 'branza', 'chipsuri', 'covrigei'];
+// „cârnați de bere”, „pui la bere”, „sos cu vin”: băutura e doar ingredient sau pereche → mâncare
+const AS_INGREDIENT = /\b(de|cu|la|in|pt|pentru)\s+(bere|vin|rom|whisky|coniac|lichior)\b/;
+
+// antete de coloană care nu sunt produse
+const HEADER = /^(lei|ron|pret|preț|valoare|cant\.?|cantitate|denumire|descriere|produs|articol)$/i;
 
 const PRODUCTS = {
   'Îngrijire': ['sampon', 'gel de dus', 'gel dus', 'sapun', 'pasta de dinti', 'pasta dinti', 'periuta', 'apa de gura', 'deodorant', 'antiperspirant', 'crema', 'lotiune', 'balsam de par', 'balsam par', 'masca par', 'lame', 'aparat de ras', 'aparat ras', 'spuma de ras', 'spuma ras', 'gel de ras', 'servetele umede', 'absorbante', 'tampoane', 'dischete', 'betisoare', 'parfum', 'fond de ten', 'rimel', 'ruj', 'oja', 'nivea', 'dove', 'colgate', 'gillette', 'garnier', 'rexona', 'head shoulders', 'palmolive', 'elmex', 'sensodyne', 'axe', 'old spice', 'cien', 'balea'],
-  'Casă & curățenie': ['detergent', 'balsam rufe', 'balsam de rufe', 'ariel', 'persil', 'lenor', 'perwoll', 'fairy', 'domestos', 'cif', 'clor', 'bref', 'solutie', 'spray curatat', 'bureti', 'burete', 'laveta', 'lavete', 'saci menaj', 'saci gunoi', 'saci de gunoi', 'hartie igienica', 'prosoape hartie', 'prosop hartie', 'prosop bucatarie', 'prosoape bucatarie', 'sacosa', 'sacose', 'servetele', 'folie', 'hartie de copt', 'pungi', 'punga', 'bec', 'becuri', 'baterii', 'lumanari', 'odorizant', 'mr proper', 'vanish', 'calgon', 'finish', 'tablete vase', 'sare vase', 'w5', 'formil'],
+  'Casă & curățenie': ['detergent', 'balsam rufe', 'balsam de rufe', 'ariel', 'persil', 'lenor', 'perwoll', 'fairy', 'domestos', 'cif', 'clor', 'bref', 'solutie', 'spray curatat', 'bureti', 'burete', 'laveta', 'lavete', 'saci menaj', 'saci gunoi', 'saci de gunoi', 'hartie igienica', 'prosoape hartie', 'prosop hartie', 'prosop bucatarie', 'prosoape bucatarie', 'prosop bucat', 'prosop', 'sacosa', 'sacose', 'servetele', 'folie', 'hartie de copt', 'pungi', 'punga', 'bec', 'becuri', 'baterii', 'lumanari', 'odorizant', 'mr proper', 'vanish', 'calgon', 'finish', 'tablete vase', 'sare vase', 'w5', 'formil'],
   'Țigări & tutun': ['tigari', 'tigara', 'tutun', 'iqos', 'heets', 'terea', 'vuse', 'vape', 'foite', 'filtre tigari', 'marlboro', 'camel', 'kent', 'winston', 'lucky strike', 'pall mall', 'chesterfield', 'davidoff', 'dunhill', 'viceroy', 'rothmans', 'vogue', 'sobranie', 'parliament', 'sticks'],
   'Animale': ['pisici', 'pisica', 'caini', 'caine', 'catei', 'hrana uscata', 'hrana umeda', 'nisip', 'whiskas', 'felix', 'pedigree', 'friskies', 'purina', 'gourmet', 'sheba', 'perfect fit'],
   'Farmacie': ['vitamine', 'vitamina', 'paracetamol', 'nurofen', 'ibuprofen', 'plasturi', 'magneziu', 'algocalmin', 'strepsils', 'colebil'],
@@ -275,7 +309,7 @@ export function categorizeItem(name, { categories = [], rules = [] } = {}) {
   if (learned && categories.some((c) => c.id === learned.category_id)) return learned.category_id;
 
   const byName = (nm) => categories.find((c) => c.name === nm && c.kind === 'expense')?.id;
-  if (ALCOHOL.some((k) => has(k)) && !NOT_ALCOHOL.some((k) => has(k)) && !/\b0[.,]0\b/.test(normalize(name))) {
+  if (ALCOHOL.some((k) => has(k)) && !NOT_ALCOHOL.some((k) => has(k)) && !/\b0[.,]0\b/.test(normalize(name)) && !AS_INGREDIENT.test(normalize(name))) {
     const id = byName('La magazin') || byName('Alcool');
     if (id) return id;
   }
