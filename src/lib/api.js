@@ -62,6 +62,18 @@ const realApi = {
   addGoal: async (row) => must(await supabase.from('goals').insert(row)),
   updateGoal: async (id, patch) => must(await supabase.from('goals').update(patch).eq('id', id)),
 
+  // Sold curent + Economii
+  balances: async () => { const r = must(await supabase.rpc('balances')); return Array.isArray(r) ? r[0] : r; },
+  settings: async () => must(await supabase.from('user_settings').select('*').eq('user_id', await uid()).maybeSingle()),
+  saveOpening: async ({ opening_balance, savings_opening }) => {
+    const now = new Date();
+    const d = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    return must(await supabase.from('user_settings').upsert({ user_id: await uid(), opening_balance, savings_opening: savings_opening ?? 0, opening_date: d, opening_at: now.toISOString(), updated_at: now.toISOString() }));
+  },
+  savingsMoves: async () => must(await supabase.from('savings_moves').select('*').eq('user_id', await uid()).order('occurred_on', { ascending: false }).order('created_at', { ascending: false }).limit(300)),
+  addSavingsMove: async (amount, note, occurred_on) => must(await supabase.from('savings_moves').insert({ amount, note: note || null, ...(occurred_on ? { occurred_on } : {}) }).select().single()),
+  deleteSavingsMove: async (id) => must(await supabase.from('savings_moves').delete().eq('id', id)),
+
   // Casa comună
   myId: uid,
   household: async () => {

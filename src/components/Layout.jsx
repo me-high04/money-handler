@@ -11,11 +11,11 @@ import { humanError, useFeedback, useOnline } from './Feedback.jsx';
 const LINKS = [
   ['/', 'Acasă', 'home'],
   ['/tranzactii', 'Istoric', 'list'],
-  ['/obiective', 'Obiective', 'target'],
+  ['/economii', 'Economii', 'wallet'],
   ['/raport', 'Raport', 'chart'],
   ['/comun', 'Comun', 'users']
 ];
-const isActive = (to, pathname) => (to === '/' ? pathname === '/' : pathname === to || (to === '/tranzactii' && pathname === '/recurente'));
+const isActive = (to, pathname) => (to === '/' ? pathname === '/' : pathname === to || (to === '/tranzactii' && pathname === '/recurente') || (to === '/economii' && pathname === '/obiective'));
 
 export function TopBar({ title, hello, back, actions }) {
   const navigate = useNavigate();

@@ -13,7 +13,7 @@ import { humanError, useFeedback } from './Feedback.jsx';
 const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 
 export default function QuickAdd({ title = 'Ce ai mai cheltuit?', autoFocus = false, onDone, showFrequent = true, bare = false }) {
-  const { categories, rules, label, top, refresh, reloadRefs } = useData();
+  const { categories, rules, label, top, refresh, reloadRefs , byId } = useData();
   const [text, setText] = useState('');
   const [picking, setPicking] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -50,6 +50,14 @@ export default function QuickAdd({ title = 'Ce ai mai cheltuit?', autoFocus = fa
       if (learnedCat) {
         const kw = learnKeyword(parsed.description);
         if (kw) await api.learn(kw, learnedCat.id);
+      }
+      // „300 economii” / „500 pus deoparte” → mută bani la Economii (transfer, nu cheltuială)
+      const cat = byId?.get(categoryId);
+      if (parsed.type === 'expense' && cat?.is_savings) {
+        const mv = await api.addSavingsMove(parsed.amount, cap(parsed.description) || null, parsed.dateHint === 'ieri' ? yesterday() : undefined);
+        fb.ok(`Pus deoparte: ${lei(parsed.amount)} la Economii.`, { ms: 5000, action: mv?.id ? { label: 'Anulează', run: async () => { try { await api.deleteSavingsMove(mv.id); refresh(); } catch (er) { fb.err(er); } } } : undefined });
+        setText(''); setPicking(false); refresh(); onDone?.();
+        return;
       }
       const row = await api.addTransaction({
         type: parsed.type,

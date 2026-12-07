@@ -8,12 +8,18 @@ import { useFeedback } from '../components/Feedback.jsx';
 import { getTheme, setTheme } from '../lib/theme.js';
 import { download, transactionsCsv } from '../lib/exporter.js';
 import { today } from '../lib/dates.js';
+import { useLoad } from '../context.jsx';
+import { OpeningDialog } from '../components/SavingsDialog.jsx';
+import { lei } from '../lib/format.js';
 
 export default function Settings({ user }) {
   const { byId, categories, rules } = useData();
   const fb = useFeedback();
   const [theme, setT] = useState(getTheme());
   const [busy, setBusy] = useState(null);
+  const [opening, setOpening] = useState(false);
+  const [sv, setSv] = useState(0);
+  const st = useLoad(() => api.settings(), [sv]);
 
   const pickTheme = (t) => { setT(t); setTheme(t); };
   const exportCsv = async () => {
@@ -50,6 +56,18 @@ export default function Settings({ user }) {
         </div>
         <div className="small muted">„Automat” urmează setarea telefonului: ziua luminos, seara întunecat, dacă așa ai setat.</div>
       </section>
+
+      <section className="card stack" aria-labelledby="h-bal">
+        <h2 id="h-bal" className="sec-title"><Icon name="wallet" /> Sold curent</h2>
+        <div className="setrow">
+          <span style={{ flex: '1 1 12rem', minWidth: 0 }}>
+            <b style={{ display: 'block' }}>{st.data?.opening_balance != null ? `Pornit de la ${lei(st.data.opening_balance)} pe ${st.data.opening_date}` : 'Încă nu mi-ai spus cât ai în cont'}</b>
+            <span className="small muted">Dacă soldul din aplicație nu mai bate cu banca, scrie din nou cât ai acum și pornim de acolo.</span>
+          </span>
+          <button type="button" className="btn sm blue" onClick={() => setOpening(true)}>{st.data?.opening_balance != null ? 'Reface soldul' : 'Setează'}</button>
+        </div>
+      </section>
+      {opening && <OpeningDialog current={st.data} onClose={() => setOpening(false)} onDone={() => setSv((x) => x + 1)} />}
 
       <section className="card stack" aria-labelledby="h-data">
         <h2 id="h-data" className="sec-title"><Icon name="download" /> Datele tale</h2>

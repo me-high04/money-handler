@@ -13,6 +13,9 @@ import Icon from '../components/Icon.jsx';
 import Info, { Skeleton } from '../components/Info.jsx';
 import { useFeedback } from '../components/Feedback.jsx';
 import { spendPerDay, weekSummary, lastWeek } from '../lib/insights.js';
+import SavingsDialog, { OpeningDialog } from '../components/SavingsDialog.jsx';
+import { useState } from 'react';
+import { addMonths } from '../lib/dates.js';
 import { dayLabel } from '../lib/dates.js';
 
 const isoDaysAgo = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
@@ -46,9 +49,26 @@ export default function Home({ user }) {
 
   const unknown = (tx.data || []).filter((t) => !t.category_id && !t.paid_from_goal);
   const soon = upcoming(rec.data);
-  const todo = (unknown.length ? 1 : 0) + soon.length;
+  const [bv, setBv] = useState(0);
+  const bal = useLoad(() => api.balances(), [bv]);
+  const sm = useLoad(() => api.savingsMoves(), [bv]);
+  const st = useLoad(() => api.settings(), [bv]);
+  const [dlg, setDlg] = useState(null); // { kind: 'in'|'out'|'opening', preset?, note? }
+  const hasOpening = !!bal.data?.has_opening;
+  const sold = bal.data ? (hasOpening ? Number(bal.data.current_balance) : m.cur ? Number(m.cur.balance) : null) : null;
+  const savings = bal.data ? Number(bal.data.savings) : null;
+  // banii rămași luna trecută: îi muți la economii sau îi lași în sold (o singură dată pe lună)
+  const prevM = addMonths(month, -1);
+  const leftKey = `mh-leftover-${prevM}`;
+  const [leftDone, setLeftDone] = useState(() => { try { return !!localStorage.getItem(leftKey); } catch { return false; } });
+  const movedPrev = (sm.data || []).filter((x) => x.occurred_on >= prevM && x.occurred_on < month).reduce((a, x) => a + Number(x.amount), 0);
+  const leftover = m.last && sm.data ? Math.round(Number(m.last.balance) - movedPrev) : 0;
+  const showLeft = !leftDone && new Date().getDate() <= 10 && leftover >= 20;
+  const markLeft = () => { try { localStorage.setItem(leftKey, '1'); } catch { /* nimic */ } setLeftDone(true); };
+  const prevName = MONTHS[Number(prevM.slice(5, 7)) - 1];
+  const todo = (unknown.length ? 1 : 0) + soon.length + (showLeft ? 1 : 0);
   const goals = m.goals || [];
-  const pace = m.cur && rec.data ? spendPerDay({ balance: m.cur.balance, rules: rec.data }) : null;
+  const pace = sold != null && rec.data ? spendPerDay({ balance: sold, rules: rec.data }) : null;
   const week = wk.data ? weekSummary(wk.data, (id) => top(id)?.name) : null;
   const lw = lastWeek();
 
@@ -64,11 +84,14 @@ export default function Home({ user }) {
       {/* 1. Starea principală */}
       <div className="row">
         <section className="hero side" aria-labelledby="h-ramas">
-          <div className="label" id="h-ramas" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>Îți mai rămân luna asta <Info term="ramas" /></div>
-          <Money as="div" className="big" size="clamp(1.9rem, 6vw + 0.75rem, 3.25rem)" value={m.cur ? m.cur.balance : null} />
+          <div className="label" id="h-ramas" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>{hasOpening || !bal.data ? 'Sold curent' : 'Îți mai rămân luna asta'} <Info term={hasOpening ? 'sold' : 'ramas'} /></div>
+          <Money as="div" className="big" size="clamp(1.9rem, 6vw + 0.75rem, 3.25rem)" value={sold} />
+          {bal.data && !hasOpening && (
+            <button type="button" className="linkrow" style={{ color: '#fff', marginTop: -4 }} onClick={() => setDlg({ kind: 'opening' })}><Icon name="wallet" size="1rem" /> Spune-mi cât ai în cont și țin soldul real</button>
+          )}
           <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-            <div className="mini"><div className="label">Încasat</div><Money as="b" size="clamp(1rem, 3vw + 0.4rem, 1.25rem)" value={m.cur ? m.cur.income : null} /></div>
-            <div className="mini"><div className="label">Cheltuit</div><Money as="b" size="clamp(1rem, 3vw + 0.4rem, 1.25rem)" value={m.cur ? m.cur.expenses : null} /></div>
+            <div className="mini"><div className="label">Încasat luna asta</div><Money as="b" size="clamp(1rem, 3vw + 0.4rem, 1.25rem)" value={m.cur ? m.cur.income : null} /></div>
+            <div className="mini"><div className="label">Cheltuit luna asta</div><Money as="b" size="clamp(1rem, 3vw + 0.4rem, 1.25rem)" value={m.cur ? m.cur.expenses : null} /></div>
           </div>
           <div className="pace" aria-live="polite">
             {!pace ? <span className="pace-skel" /> : pace.over
@@ -80,10 +103,37 @@ export default function Home({ user }) {
         <div className="grow desktop-only"><QuickAdd /></div>
       </div>
 
+      {/* Economii: cât ai pus deoparte */}
+      <section className="savings-box" aria-labelledby="h-savbox">
+        <Link to="/economii" className="savings-box-main">
+          <span className="qi" style={{ background: '#F3F0FF', color: '#5F3DC4' }}><Icon name="wallet" /></span>
+          <span style={{ minWidth: 0, flex: '1 1 auto' }} className="fit-box">
+            <span id="h-savbox" className="small muted" style={{ display: 'block' }}>Economii</span>
+            <Money as="b" size="1.375rem" value={savings} />
+          </span>
+          <Icon name="next" size="1.125rem" className="chev" />
+        </Link>
+        <button type="button" className="btn sm" style={{ background: '#7950F2' }} onClick={() => setDlg({ kind: 'in' })}><Icon name="plus" size="1rem" /> Pune deoparte</button>
+      </section>
+
       {/* 2. Ce e de făcut acum */}
       {todo > 0 && (
         <section className="card stack" aria-labelledby="h-todo" style={{ gap: 6 }}>
           <h2 id="h-todo" className="sec-title">De făcut <span className="count">{todo}</span></h2>
+          {showLeft && (
+            <div className="todo-row leftover" role="group" aria-label={`Bani rămași din ${prevName}`}>
+              <span className="cico" style={{ background: '#F3F0FF', color: '#5F3DC4' }}><Icon name="wallet" size="1.125rem" /></span>
+              <span style={{ flex: '1 1 12rem', minWidth: 0 }}>
+                <b style={{ display: 'block' }}>Ți-au rămas {lei(leftover)} din {prevName}</b>
+                <span className="small muted">Îi muți la economii? Dacă nu, rămân în soldul curent.</span>
+              </span>
+              <span className="leftover-acts">
+                <button type="button" className="btn sm" style={{ background: '#7950F2' }} onClick={() => setDlg({ kind: 'in', preset: leftover, note: `Rămași din ${prevName}`, left: true })}>Toți</button>
+                <button type="button" className="btn sm ghost" onClick={() => setDlg({ kind: 'in', note: `Rămași din ${prevName}`, left: true })}>O parte</button>
+                <button type="button" className="btn sm ghost" onClick={markLeft}>Las în sold</button>
+              </span>
+            </div>
+          )}
           {unknown.length > 0 && (
             <Link to="/tranzactii?verifica=1" className="todo-row">
               <span className="cico" style={{ background: 'var(--warn-soft)', color: 'var(--warn-ink)' }}><Icon name="alert" size="1.125rem" /></span>
@@ -178,6 +228,9 @@ export default function Home({ user }) {
         <Link to="/setari" className="linkrow" style={{ color: 'var(--muted)', alignSelf: 'center' }}><Icon name="gear" size="1rem" /> Setări și export</Link>
         <button type="button" className="linkrow" style={{ color: 'var(--muted)', alignSelf: 'center' }} onClick={logout}><Icon name="logout" size="1rem" /> Ieși din cont</button>
       </div>
+      {dlg && (dlg.kind === 'opening'
+        ? <OpeningDialog current={st.data} onClose={() => setDlg(null)} onDone={() => setBv((x) => x + 1)} />
+        : <SavingsDialog mode={dlg.kind} savings={savings || 0} preset={dlg.preset} note={dlg.note} onClose={() => setDlg(null)} onDone={() => { if (dlg.left) markLeft(); setBv((x) => x + 1); }} />)}
     </>
   );
 }

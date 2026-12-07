@@ -4,6 +4,8 @@ import { reducedMotion } from './Dialog.jsx';
 
 // Glosar: explicații scurte, cu un exemplu, pentru termenii din aplicație
 export const GLOSSARY = {
+  sold: ['Sold curent', 'Câți bani ai disponibili acum: ce aveai la pornire, plus tot ce ai încasat, minus ce ai cheltuit și ce ai pus la economii. Banii rămași la final de lună rămân aici.', 'Ex.: 2.000 la pornire + 5.000 salariu − 3.200 cheltuieli − 500 economii = 3.300 lei.'],
+  economii: ['Economii', 'Bani puși deoparte „doar așa”, fără obiectiv. Nu se numără la cheltuieli: doar ies din soldul curent. Poți scoate oricând.', 'Ex.: pui 500 lei → soldul scade cu 500, economiile cresc cu 500.'],
   ramas: ['Îți mai rămân', 'Cât ai încasat luna asta minus cât ai cheltuit (inclusiv banii puși deoparte).', 'Ex.: ai încasat 5.000, ai cheltuit 3.200 → îți mai rămân 1.800 lei.'],
   recurente: ['Recurente', 'Plăți sau încasări care se repetă în fiecare lună, în aceeași zi. Le treci o dată, apoi apar singure.', 'Ex.: chiria pe 5, Netflix pe 12, salariul pe 1.'],
   liberi: ['Bani liberi pe lună', 'Cât îți rămâne în medie pe lună, din ultimele 3 luni încheiate: venituri minus cheltuieli (fără banii puși deoparte). E o estimare.', 'Ex.: 1.500, 1.100 și 1.300 lei rămași → 1.300 lei liberi pe lună.'],

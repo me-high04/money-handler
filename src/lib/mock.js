@@ -69,6 +69,8 @@ let hGoals = [
   { id: 'hg2', household_id: 'h1', name: 'Aspirator robot', target_amount: 1200, deadline: null, status: 'active', created_by: 'mock', created_at: new Date().toISOString() }
 ];
 const hContrib = [];
+let settingsRow = { opening_balance: 2400, savings_opening: 3000, opening_date: m0 };
+let moves = [{ id: 'sv1', amount: 500, note: 'Din salariu', occurred_on: m0, created_at: new Date().toISOString() }, { id: 'sv2', amount: 300, note: 'Rămași din noiembrie', occurred_on: addMonths(m0, -1).slice(0, 8) + '28', created_at: new Date().toISOString() }];
 let favs = [{ household_id: 'h1', key: 'lapte', text: 'Lapte', uses: 6 }, { household_id: 'h1', key: 'oua', text: 'Ouă', uses: 4 }, { household_id: 'h1', key: 'paine', text: 'Pâine', uses: 4 }, { household_id: 'h1', key: 'detergent vase', text: 'Detergent vase', uses: 2 }, { household_id: 'h1', key: 'hartie igienica', text: 'Hârtie igienică', uses: 2 }];
 let shopping = [
   { id: 's1', household_id: 'h1', text: 'Lapte', added_by: 'bro', done: false, created_at: new Date().toISOString() },
@@ -149,6 +151,18 @@ const baseApi = {
   addGoal: async (g) => { goals.push({ id: `g${Date.now()}`, saved: 0, priority: 3, status: 'active', ...g }); },
   updateGoal: async (gid, p) => { goals = goals.map((g) => (g.id === gid ? { ...g, ...p } : g)); },
   myId: async () => 'mock',
+  balances: async () => {
+    const inc = transactions.filter((t) => t.type === 'income').reduce((a, t) => a + Number(t.amount), 0);
+    const exp = transactions.filter((t) => t.type === 'expense' && !t.paid_from_goal).reduce((a, t) => a + Number(t.amount), 0);
+    const moved = moves.reduce((a, m) => a + m.amount, 0);
+    const ob = settingsRow?.opening_balance ?? null;
+    return wait({ opening_balance: ob, opening_date: settingsRow?.opening_date || m0, income: inc, expenses: exp, moved, savings: (settingsRow?.savings_opening || 0) + moved, current_balance: (ob || 0) + inc - exp - moved, has_opening: ob != null });
+  },
+  settings: () => wait(settingsRow),
+  saveOpening: async (r) => { settingsRow = { ...r, opening_date: today() }; },
+  savingsMoves: () => wait(moves),
+  addSavingsMove: async (amount, note) => { const mv = { id: `sv${Date.now()}`, amount, note, occurred_on: today(), created_at: new Date().toISOString() }; moves.unshift(mv); return mv; },
+  deleteSavingsMove: async (id) => { moves = moves.filter((x) => x.id !== id); },
   household: () => wait(household),
   createHousehold: async (name, dn) => { household = { id: 'h1', name, code: 'K7Q2MX', members: [{ user_id: 'mock', display_name: dn }] }; return 'K7Q2MX'; },
   joinHousehold: async () => { household = { id: 'h1', name: 'Acasă', code: 'K7Q2MX', members: [{ user_id: 'bro', display_name: 'Andrei' }, { user_id: 'mock', display_name: 'Mihai' }] }; },
@@ -170,7 +184,7 @@ if (CASE === 'huge') {
   recurring = Array.from({ length: 30 }, (_, i) => ({ id: `r${i}`, name: i % 3 ? `Abonament ${i}` : LONG, type: i % 6 ? 'expense' : 'income', amount: i % 4 ? 49.99 * i : 12345678.9, category_id: 'str', day_of_month: (i % 31) + 1, active: i % 5 !== 0 }));
   household = { id: 'h1', name: LONG.slice(0, 60), code: 'K7Q2MX', members: Array.from({ length: 6 }, (_, i) => ({ user_id: i ? `u${i}` : 'mock', display_name: i % 2 ? 'Alexandru-Constantin Popescu-Ionescu' : `Membru ${i}` })) };
 }
-if (CASE === 'empty') { transactions = []; goals = []; recurring = []; household = null; history = []; shopping = []; hGoals = []; }
+if (CASE === 'empty') { transactions = []; goals = []; recurring = []; household = null; history = []; shopping = []; hGoals = []; moves = []; settingsRow = null; }
 const emptyCase = CASE === 'empty';
 
 export const mockApi = Object.fromEntries(Object.entries(baseApi).map(([k, fn]) => [k, async (...a) => {

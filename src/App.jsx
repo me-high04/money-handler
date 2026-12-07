@@ -14,6 +14,7 @@ import Report from './pages/Report.jsx';
 import Receipt from './pages/Receipt.jsx';
 import Shared from './pages/Shared.jsx';
 import Settings from './pages/Settings.jsx';
+import Savings from './pages/Savings.jsx';
 import Splash from './components/Splash.jsx';
 
 const nameOf = (email) => { const n = (email || '').split('@')[0].split(/[._-]/)[0]; return n ? n.charAt(0).toUpperCase() + n.slice(1) : ''; };
@@ -46,6 +47,7 @@ function AppInner({ session, setSession }) {
             <Route path="tranzactii" element={<Transactions />} />
             <Route path="recurente" element={<Recurring />} />
             <Route path="obiective" element={<Goals />} />
+            <Route path="economii" element={<Savings />} />
             <Route path="raport" element={<Report />} />
             <Route path="bon" element={<Receipt />} />
             <Route path="comun" element={<Shared user={session.user} />} />

@@ -4,6 +4,7 @@ import Dialog from '../components/Dialog.jsx';
 import Icon from '../components/Icon.jsx';
 import Money from '../components/Money.jsx';
 import WhatIf from '../components/WhatIf.jsx';
+import SavingsTabs from '../components/SavingsTabs.jsx';
 import Info, { Skeleton } from '../components/Info.jsx';
 import { useFeedback, humanError, useUnsavedWarning } from '../components/Feedback.jsx';
 import { TopBar } from '../components/Layout.jsx';
@@ -161,7 +162,8 @@ export default function Goals() {
 
   return (
     <>
-      <TopBar title="Obiective" hello="Pentru ce strângi și cât să pui pe lună" />
+      <TopBar title="Economii" hello="Pentru ce strângi și cât să pui pe lună" />
+      <SavingsTabs />
       {m.error && <div className="err" role="alert">{m.error}</div>}
       <section className="dark" style={{ gap: 14, minHeight: '10rem' }} aria-labelledby="h-free">
         <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-end', gap: 12 }}>
