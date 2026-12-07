@@ -53,6 +53,8 @@ export default function Home({ user }) {
   const bal = useLoad(() => api.balances(), [bv]);
   const sm = useLoad(() => api.savingsMoves(), [bv]);
   const st = useLoad(() => api.settings(), [bv]);
+  const pend = useLoad(() => api.pendingReceipts().catch(() => []), []);
+  const pendN = pend.data?.length || 0;
   const [dlg, setDlg] = useState(null); // { kind: 'in'|'out'|'opening', preset?, note? }
   const hasOpening = !!bal.data?.has_opening;
   const sold = bal.data ? (hasOpening ? Number(bal.data.current_balance) : m.cur ? Number(m.cur.balance) : null) : null;
@@ -66,7 +68,7 @@ export default function Home({ user }) {
   const showLeft = !leftDone && new Date().getDate() <= 10 && leftover >= 20;
   const markLeft = () => { try { localStorage.setItem(leftKey, '1'); } catch { /* nimic */ } setLeftDone(true); };
   const prevName = MONTHS[Number(prevM.slice(5, 7)) - 1];
-  const todo = (unknown.length ? 1 : 0) + soon.length + (showLeft ? 1 : 0);
+  const todo = (unknown.length ? 1 : 0) + soon.length + (showLeft ? 1 : 0) + (pendN ? 1 : 0);
   const goals = m.goals || [];
   const pace = sold != null && rec.data ? spendPerDay({ balance: sold, rules: rec.data }) : null;
   const week = wk.data ? weekSummary(wk.data, (id) => top(id)?.name) : null;
@@ -133,6 +135,16 @@ export default function Home({ user }) {
                 <button type="button" className="btn sm ghost" onClick={markLeft}>Las în sold</button>
               </span>
             </div>
+          )}
+          {pendN > 0 && (
+            <Link to="/bon?pending=1" className="todo-row">
+              <span className="cico" style={{ background: 'var(--blue-soft)', color: 'var(--blue-ink)' }}><Icon name="receipt" size="1.125rem" /></span>
+              <span style={{ flex: '1 1 9rem', minWidth: 0 }}>
+                <b style={{ display: 'block' }}>{pendN === 1 ? 'Un bon primit de pe iPhone' : `${pendN} bonuri primite de pe iPhone`}</b>
+                <span className="small muted" style={{ display: 'block' }}>Îl citesc și îl împart pe categorii</span>
+              </span>
+              <span className="todo-end"><Icon name="next" size="1.125rem" className="chev" /></span>
+            </Link>
           )}
           {unknown.length > 0 && (
             <Link to="/tranzactii?verifica=1" className="todo-row">

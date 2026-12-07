@@ -11,6 +11,7 @@ import { today } from '../lib/dates.js';
 import { useLoad } from '../context.jsx';
 import { OpeningDialog } from '../components/SavingsDialog.jsx';
 import { lei } from '../lib/format.js';
+import IngestSetup from '../components/IngestSetup.jsx';
 
 export default function Settings({ user }) {
   const { byId, categories, rules } = useData();
@@ -68,6 +69,8 @@ export default function Settings({ user }) {
         </div>
       </section>
       {opening && <OpeningDialog current={st.data} onClose={() => setOpening(false)} onDone={() => setSv((x) => x + 1)} />}
+
+      <IngestSetup />
 
       <section className="card stack" aria-labelledby="h-data">
         <h2 id="h-data" className="sec-title"><Icon name="download" /> Datele tale</h2>

@@ -69,6 +69,7 @@ let hGoals = [
   { id: 'hg2', household_id: 'h1', name: 'Aspirator robot', target_amount: 1200, deadline: null, status: 'active', created_by: 'mock', created_at: new Date().toISOString() }
 ];
 const hContrib = [];
+let ingest = null;
 let settingsRow = { opening_balance: 2400, savings_opening: 3000, opening_date: m0 };
 let moves = [{ id: 'sv1', amount: 500, note: 'Din salariu', occurred_on: m0, created_at: new Date().toISOString() }, { id: 'sv2', amount: 300, note: 'Rămași din noiembrie', occurred_on: addMonths(m0, -1).slice(0, 8) + '28', created_at: new Date().toISOString() }];
 let favs = [{ household_id: 'h1', key: 'lapte', text: 'Lapte', uses: 6 }, { household_id: 'h1', key: 'oua', text: 'Ouă', uses: 4 }, { household_id: 'h1', key: 'paine', text: 'Pâine', uses: 4 }, { household_id: 'h1', key: 'detergent vase', text: 'Detergent vase', uses: 2 }, { household_id: 'h1', key: 'hartie igienica', text: 'Hârtie igienică', uses: 2 }];
@@ -151,6 +152,13 @@ const baseApi = {
   addGoal: async (g) => { goals.push({ id: `g${Date.now()}`, saved: 0, priority: 3, status: 'active', ...g }); },
   updateGoal: async (gid, p) => { goals = goals.map((g) => (g.id === gid ? { ...g, ...p } : g)); },
   myId: async () => 'mock',
+  ingestStatus: () => wait(ingest),
+  createIngestToken: async () => { ingest = { created_at: new Date().toISOString(), last_used_at: null }; return 'mh_TEST-cheie-doar-pentru-previzualizare'; },
+  revokeIngestToken: async () => { ingest = null; },
+  pendingReceipts: () => wait([]),
+  pendingReceiptData: async () => null,
+  deletePendingReceipt: async () => {},
+  findApplePayFor: async (date, total) => transactions.filter((t) => t.source === 'applepay' && Math.abs(t.amount - total) < 0.011),
   balances: async () => {
     const inc = transactions.filter((t) => t.type === 'income').reduce((a, t) => a + Number(t.amount), 0);
     const exp = transactions.filter((t) => t.type === 'expense' && !t.paid_from_goal).reduce((a, t) => a + Number(t.amount), 0);

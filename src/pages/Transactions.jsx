@@ -159,6 +159,7 @@ export default function Transactions() {
                           <div className="small muted" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.25rem 0.375rem', minWidth: 0 }}>
                             <span className="ellipsis">{label(t.category_id)}</span>
                             {t.source === 'recurring' && <span className="tag"><Icon name="repeat" size="0.8rem" /> recurent</span>}
+                            {t.source === 'applepay' && <span className="tag">Apple Pay</span>}
                             {isUnknown(t) && <span className="tag warn"><Icon name="alert" size="0.8rem" /> de verificat</span>}
                             {t.paid_from_goal && <span className="tag"><Icon name="target" size="0.8rem" /> din obiectiv</span>}
                           </div>

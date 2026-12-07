@@ -616,3 +616,12 @@ input[type='search']::-webkit-search-cancel-button { -webkit-appearance: none; }
 .savings-box .btn { margin-left: auto; }
 .leftover-acts { display: flex; flex-wrap: wrap; gap: 0.375rem; margin-left: auto; }
 .todo-row.leftover { align-items: center; }
+
+/* Setări → automat de pe iPhone */
+.steps { margin: 0.5rem 0 0; padding-left: 1.25rem; display: grid; gap: 0.75rem; font-size: 0.9375rem; line-height: 1.5; }
+.steps code, .copyrow code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.8125rem; background: var(--soft, rgba(127,127,127,.12)); padding: 0.05rem 0.3rem; border-radius: 0.375rem; }
+.copyrow { margin: 0.375rem 0; }
+.copybtn { display: flex; align-items: center; gap: 0.5rem; width: 100%; min-height: 2.75rem; padding: 0.5rem 0.75rem; border: 1px dashed var(--line); border-radius: 0.75rem; background: transparent; color: inherit; text-align: left; cursor: pointer; }
+.copybtn code { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; background: none; padding: 0; }
+.copybtn:active { transform: scale(.99); }
+.copybtn code.secret { font-weight: 700; }

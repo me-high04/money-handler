@@ -74,6 +74,20 @@ const realApi = {
   addSavingsMove: async (amount, note, occurred_on) => must(await supabase.from('savings_moves').insert({ amount, note: note || null, ...(occurred_on ? { occurred_on } : {}) }).select().single()),
   deleteSavingsMove: async (id) => must(await supabase.from('savings_moves').delete().eq('id', id)),
 
+  // Apple Pay + bonuri trimise din Lidl Plus (scurtături iPhone)
+  ingestStatus: async () => must(await supabase.from('ingest_tokens').select('created_at, last_used_at').eq('user_id', await uid()).maybeSingle()),
+  createIngestToken: async () => must(await supabase.rpc('create_ingest_token')),
+  revokeIngestToken: async () => must(await supabase.from('ingest_tokens').delete().eq('user_id', await uid())),
+  pendingReceipts: async () => must(await supabase.from('pending_receipts').select('id, name, mime, created_at').eq('user_id', await uid()).order('created_at')),
+  pendingReceiptData: async (id) => must(await supabase.from('pending_receipts').select('data, mime, name').eq('id', id).single()),
+  deletePendingReceipt: async (id) => must(await supabase.from('pending_receipts').delete().eq('id', id)),
+  // plata Apple Pay pe care o înlocuiește bonul (aceeași sumă, aceeași zi ±1)
+  findApplePayFor: async (date, total) => {
+    const d = new Date(`${date}T00:00:00`); const a = new Date(d); a.setDate(d.getDate() - 1); const b = new Date(d); b.setDate(d.getDate() + 1);
+    const iso = (x) => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
+    return must(await supabase.from('transactions').select('id, amount, note, occurred_on').eq('user_id', await uid()).eq('source', 'applepay').eq('type', 'expense').gte('occurred_on', iso(a)).lte('occurred_on', iso(b)).gte('amount', total - 0.011).lte('amount', total + 0.011));
+  },
+
   // Casa comună
   myId: uid,
   household: async () => {

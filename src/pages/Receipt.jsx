@@ -49,6 +49,28 @@ export default function Receipt() {
     await readFile(f);
     e.target.value = '';
   };
+  // bonuri trimise din Lidl Plus prin scurtătura de pe iPhone (așteaptă pe server până le citești)
+  const [pending, setPending] = useState([]);
+  const pendingId = useRef(null);
+  const loadPending = async () => { try { setPending(await api.pendingReceipts()); } catch { /* opțional */ } };
+  useEffect(() => { loadPending(); }, []);
+  const openPending = async (p) => {
+    setBusy(true); setMsg(null);
+    try {
+      const r = await api.pendingReceiptData(p.id);
+      const bin = atob(r.data); const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      pendingId.current = p.id;
+      await readFile(new File([bytes], r.name || (r.mime === 'application/pdf' ? 'bon.pdf' : 'bon.png'), { type: r.mime }));
+    } catch (err) { setBusy(false); setMsg({ ok: false, text: humanError(err) }); }
+  };
+  useEffect(() => {
+    if (!categories.length || bon || busy) return;
+    if (new URLSearchParams(window.location.search).get('pending') && pending.length) { window.history.replaceState(null, '', '/bon'); openPending(pending[0]); }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [categories.length, pending.length]);
+  const dropPending = async (p) => { try { await api.deletePendingReceipt(p.id); loadPending(); } catch (e) { fb.err(e); } };
+
   // bon primit prin „Distribuie” din altă aplicație (vezi public/share-target.js)
   useEffect(() => {
     if (!categories.length) return; // așteaptă categoriile, ca produsele să fie puse unde trebuie
@@ -124,9 +146,18 @@ export default function Receipt() {
           category_id: g.categoryId,
           note: `${store}: ${names.length > 120 ? names.slice(0, 117) + '…' : names}`,
           raw_text: `bon ${store} ${bon.date}`,
-          occurred_on: bon.date || today()
+          occurred_on: bon.date || today(),
+          source: 'receipt'
         });
       }
+      // plata Apple Pay cu același total e același cumpărături: o înlocuim cu bonul (fără dublură)
+      let replaced = null;
+      try {
+        const tot = bon.total ?? sum;
+        const hits = await api.findApplePayFor(bon.date || today(), tot);
+        if (hits.length === 1) { await api.deleteTransaction(hits[0].id); replaced = hits[0]; }
+      } catch { /* opțional */ }
+      if (pendingId.current) { try { await api.deletePendingReceipt(pendingId.current); } catch { /* nimic */ } pendingId.current = null; loadPending(); }
       // bifează din lista de cumpărături comună ce era pe bon
       try {
         const hh = await api.household();
@@ -137,7 +168,7 @@ export default function Receipt() {
           if (hit.length) setTimeout(() => fb.info(`Am bifat din lista comună: ${hit.map((i) => i.text).join(', ')}.`), 400);
         }
       } catch { /* lista e un bonus; bonul s‑a salvat oricum */ }
-      fb.ok(`Bon salvat: ${lei(sum)} în ${groups.length} ${groups.length === 1 ? 'categorie' : 'categorii'}.`, { ms: 5000, action: { label: 'Vezi', run: () => navigate('/tranzactii') } });
+      fb.ok(`Bon salvat: ${lei(sum)} în ${groups.length} ${groups.length === 1 ? 'categorie' : 'categorii'}.${replaced ? ` A înlocuit plata Apple Pay „${replaced.note}”.` : ''}`, { ms: 6000, action: { label: 'Vezi', run: () => navigate('/tranzactii') } });
       setBon(null);
       refresh();
       reloadRefs();
@@ -150,6 +181,18 @@ export default function Receipt() {
     <>
       <TopBar title="Bon digital" back="/" hello="Încarci bonul, eu pun fiecare produs la categoria lui." />
 
+      {!bon && pending.length > 0 && (
+        <section className="card stack" aria-labelledby="h-pend">
+          <h2 id="h-pend" className="sec-title"><Icon name="receipt" /> Bonuri primite de pe iPhone</h2>
+          {pending.map((p) => (
+            <div key={p.id} className="setrow">
+              <span style={{ flex: '1 1 10rem', minWidth: 0 }}><b>{p.name || 'Bon'}</b> <span className="small muted">{new Date(p.created_at).toLocaleString('ro-RO', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span></span>
+              <button type="button" className="btn sm blue" disabled={busy} onClick={() => openPending(p)}>Citește</button>
+              <button type="button" className="iconbtn" aria-label="Șterge bonul primit" onClick={() => dropPending(p)}><Icon name="trash" size="1rem" /></button>
+            </div>
+          ))}
+        </section>
+      )}
       {!bon && (
         <section className="card stack">
           <input ref={fileRef} type="file" accept="application/pdf,.pdf,image/png,image/jpeg,image/webp" onChange={onFile} style={{ display: 'none' }} />
