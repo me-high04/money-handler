@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { tipOfDay } from '../lib/tips.js';
 
-const SHOW_MS = 3000;          // cât stă pe ecran
 const IDLE_MS = 3 * 60 * 1000; // după cât timp de inactivitate apare din nou
 
 // Ecranul de deschidere: pușculița cu monede pe albastrul aplicației + sfatul zilei.
 // Apare la fiecare deschidere de la zero și când revii după minim 3 minute de inactivitate.
-// Se poate sări cu o atingere, Enter, Esc sau butonul „Sari peste”.
+// Stă până atingi oriunde (sau Enter / Esc / spațiu), ca să poți citi tot sfatul zilei.
 export default function Splash({ name }) {
   const disabled = import.meta.env.VITE_MOCK === '1' && !/[?&]splash=1/.test(window.location.search);
   const [open, setOpen] = useState(!disabled);
@@ -24,10 +23,8 @@ export default function Splash({ name }) {
   }, []);
   const show = useCallback(() => { setRun((r) => r + 1); setLeaving(false); setOpen(true); }, []);
 
-  // închide singur după 3 secunde
   useEffect(() => {
     if (!open) return undefined;
-    timer.current = setTimeout(close, SHOW_MS);
     const onKey = (e) => { if (['Escape', 'Enter', ' '].includes(e.key)) { e.preventDefault(); close(); } };
     window.addEventListener('keydown', onKey, true);
     return () => { clearTimeout(timer.current); window.removeEventListener('keydown', onKey, true); };
@@ -56,7 +53,6 @@ export default function Splash({ name }) {
   if (!open) return null;
   return (
     <div className={`splash ${leaving ? 'out' : ''}`} key={run} role="dialog" aria-modal="true" aria-labelledby="splash-t" onClick={close}>
-      <button ref={skipRef} type="button" className="splash-skip" onClick={(e) => { e.stopPropagation(); close(); }}>Sari peste</button>
       <svg className="splash-art" viewBox="0 0 260 250" aria-hidden="true">
         {[0.1, 0.55, 1, 1.45].map((d) => (
           <g key={d} className="sp-coin" style={{ animationDelay: `${d}s` }}>
@@ -89,8 +85,7 @@ export default function Splash({ name }) {
         <div className="splash-tip-b">{tip.body}</div>
       </div>
       <div className="splash-foot">
-        <div className="splash-bar"><span /></div>
-        <div className="splash-hint">Atinge oriunde ca să intri</div>
+        <button ref={skipRef} type="button" className="splash-hint" onClick={(e) => { e.stopPropagation(); close(); }}>Atinge oriunde ca să intri</button>
       </div>
     </div>
   );
