@@ -7,7 +7,7 @@ const pick = (o, ...names) => { for (const n of names) for (const k of Object.ke
 export default async (req) => {
   const url = new URL(req.url);
   const k = url.searchParams.get('k');
-  if (!k) return json({ ok: false, error: 'Lipsește cheia din link. Copiază din nou linkul din Setări.' }, 400);
+  if (!k) return json({ ok: false, error: 'Lipsește cheia din link. Copiază din nou linkul din Setări.' });
   let body = {};
   const raw = req.method === 'POST' ? await req.text() : '';
   try { body = JSON.parse(raw); } catch {
@@ -25,7 +25,7 @@ export default async (req) => {
     if (m) { amount = m[0]; merchant ??= t.replace(m[0], '').replace(/\b(lei|ron)\b/gi, '').trim(); }
   }
   const { status, data } = await rpc('ingest_payment', { p_token: k, p_merchant: merchant == null ? null : String(merchant), p_amount: amount == null ? null : String(amount), p_card: card == null ? null : String(card) });
-  return json(data, status >= 400 ? status : data?.ok === false ? 400 : 200);
+  return json(data, status >= 500 ? 502 : 200);
 };
 
 export const config = { path: '/api/plata' };
