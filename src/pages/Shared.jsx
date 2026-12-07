@@ -9,12 +9,14 @@ import { catColors } from '../lib/colors.js';
 import Fit from '../components/Fit.jsx';
 import ShoppingList from '../components/ShoppingList.jsx';
 import HouseholdGoals from '../components/HouseholdGoals.jsx';
+import HouseholdSettings from '../components/HouseholdSettings.jsx';
+import HouseholdActivity from '../components/HouseholdActivity.jsx';
+import { personColor, sharedCategoryIds } from '../lib/household.js';
 import Money from '../components/Money.jsx';
 import Icon from '../components/Icon.jsx';
 import Info, { Skeleton } from '../components/Info.jsx';
 import { useFeedback, humanError } from '../components/Feedback.jsx';
 
-const PEOPLE = ['#3B5BDB', '#E8590C', '#0CA678', '#AE3EC9', '#1098AD', '#F59F00'];
 
 function Setup({ email, onDone }) {
   const [mode, setMode] = useState(null);
@@ -71,8 +73,12 @@ export default function Shared({ user }) {
   const fb = useFeedback();
   const [month, setMonth] = useState(monthStart());
   const [copied, setCopied] = useState(false);
-  const shared = useMemo(() => categories.filter((c) => c.is_shared).map((c) => c.id), [categories]);
-  const hh = useLoad(() => api.household(), []);
+  const [settings, setSettings] = useState(false);
+  const [hv, setHv] = useState(0);
+  const [rev, setRev] = useState(0);
+  const hh = useLoad(() => api.household(), [hv]);
+  const shared = useMemo(() => sharedCategoryIds(categories, hh.data), [categories, hh.data]);
+  const shop = useLoad(() => (hh.data ? api.shopping() : Promise.resolve([])), [hh.data?.id, rev]);
   const tx = useLoad(
     () => (hh.data && shared.length ? Promise.all([api.sharedTransactions(month, shared), api.sharedTransactions(addMonths(month, -1), shared)]) : Promise.resolve(null)),
     [hh.data?.id, month, shared.join(',')]
@@ -87,7 +93,10 @@ export default function Shared({ user }) {
   const total = rows.reduce((a, t) => a + Number(t.amount), 0);
   const prevTotal = prevRows.reduce((a, t) => a + Number(t.amount), 0);
   const nameOf = (id) => h.members.find((m) => m.user_id === id)?.display_name || 'Fost membru';
-  const colorOf = (id) => PEOPLE[Math.max(0, h.members.findIndex((m) => m.user_id === id)) % PEOPLE.length];
+  const colorOf = (id) => personColor(h, id);
+  const budget = h.monthly_budget ? Number(h.monthly_budget) : null;
+  const usedPct = budget ? Math.round((total / budget) * 100) : null;
+  const sharedNames = [...new Set(shared.map((id) => { const c = categories.find((x) => x.id === id); const p = categories.find((x) => x.id === c?.parent_id); return p && shared.includes(p.id) ? p.name : c?.name; }).filter(Boolean))];
   const byPerson = h.members.map((m) => ({ ...m, total: rows.filter((t) => t.user_id === m.user_id).reduce((a, t) => a + Number(t.amount), 0) }));
   const byCat = shared.map((id) => ({ id, total: rows.filter((t) => t.category_id === id).reduce((a, t) => a + Number(t.amount), 0) }));
   const diffPct = prevTotal > 0 ? Math.round(((total - prevTotal) / prevTotal) * 100) : null;
@@ -96,15 +105,11 @@ export default function Shared({ user }) {
     try { await navigator.clipboard.writeText(h.code); setCopied(true); fb.ok(`Codul ${h.code} e copiat. Trimite-l pe WhatsApp sau SMS.`); setTimeout(() => setCopied(false), 1500); }
     catch { fb.info(`Nu pot copia automat. Codul este ${h.code}.`); }
   };
-  const leave = async () => {
-    const ok = await fb.confirm({ title: `Ieși din „${h.name}”?`, body: 'Cheltuielile tale rămân la tine. Doar nu le mai vedeți împreună, iar ecranul Comun se golește. Poți intra din nou cu codul.', confirm: 'Ieși din casă', danger: true });
-    if (!ok) return;
-    try { await api.leaveHousehold(); refresh(); fb.ok('Ai ieșit din casa comună.'); } catch (e) { fb.err(e); }
-  };
 
   return (
     <>
-      <TopBar title="Comun" back="/" hello={`${h.name} · ce ați cheltuit împreună pe casă`} />
+      <TopBar title="Comun" back="/" hello={`${h.name} · ce ați cheltuit împreună pe casă`}
+        actions={<button type="button" className="iconbtn" aria-label="Setările casei" onClick={() => setSettings(true)}><Icon name="gear" size="1.25rem" /></button>} />
       <MonthSwitch block month={month} setMonth={setMonth} />
 
       <div className="row">
@@ -112,6 +117,18 @@ export default function Shared({ user }) {
           <div className="label" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>Cheltuit împreună pe casă <Info term="comun" /></div>
           <Money as="div" className="big" size="clamp(1.9rem, 6vw + 0.75rem, 3.25rem)" value={tx.data ? total : null} />
           <div className="label" style={{ minHeight: '2.6em' }}>{diffPct == null ? ' ' : `${diffPct > 0 ? '+' : diffPct < 0 ? '−' : ''}${Math.abs(diffPct)}% față de luna trecută (${leiR(prevTotal)})`}</div>
+          {budget ? (
+            <div className="hbudget">
+              <div className="small" style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+                <span>Buget lunar: {leiR(budget)}</span>
+                <b>{usedPct >= 100 ? `depășit cu ${leiR(total - budget)}` : `mai sunt ${leiR(budget - total)}`}</b>
+              </div>
+              <div className="hbudget-bar"><span style={{ transform: `scaleX(${Math.min(1, total / budget)})`, background: usedPct >= 100 ? '#FF8787' : usedPct >= 80 ? '#FFC078' : '#fff' }} /></div>
+              {usedPct >= 80 && <span className="badge on-blue"><Icon name="alert" size="0.85rem" /> {usedPct >= 100 ? 'buget depășit' : `${usedPct}% din buget`}</span>}
+            </div>
+          ) : (
+            <button type="button" className="linkrow" style={{ color: '#DBE4FF' }} onClick={() => setSettings(true)}><Icon name="plus" size="1rem" /> Pune un buget lunar pe casă</button>
+          )}
         </section>
         <section className="card grow stack">
           <h2>Cine cât a cheltuit</h2>
@@ -141,12 +158,14 @@ export default function Shared({ user }) {
 
       <HouseholdGoals household={h} colorOf={colorOf} meId={user.id} />
 
-      <ShoppingList household={h} />
+      <ShoppingList household={h} onChanged={() => setRev((r) => r + 1)} />
+
+      <HouseholdActivity household={h} tx={rows} shopping={shop.data || []} meId={user.id} label={label} />
 
       <section className={`card txlist ${tx.data ? '' : 'reserve'}`}>
         <h2 className="sec-title" style={{ marginBottom: 6 }}>Cheltuieli comune {tx.data && <span className="count">{rows.length}</span>}</h2>
         {!tx.data && <Skeleton lines={4} />}
-        {tx.data && rows.length === 0 && <div className="empty">Nimic luna asta încă. Tot ce treceți la Supermarket sau Casă & curățenie apare aici.</div>}
+        {tx.data && rows.length === 0 && <div className="empty">Nimic luna asta încă. Tot ce treceți la {sharedNames.join(', ')} apare aici.</div>}
         {rows.map((t) => (
           <div key={t.id} className="txrow">
             <div className="cico" style={{ background: colorOf(t.user_id), color: '#fff' }}>{nameOf(t.user_id).charAt(0)}</div>
@@ -159,19 +178,19 @@ export default function Shared({ user }) {
         ))}
       </section>
 
-      <section className="card" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 14 }}>
-        <div style={{ minWidth: 0, flex: '1 1 14rem' }}>
-          <div className="small muted">Cod de invitație · îl dai celui cu care stai, el îl scrie la „Comun → Am primit un cod”</div>
-          <button type="button" className="codebtn fit-box" onClick={copy} aria-label={`Codul ${h.code}. Apasă ca să-l copiezi`}>
-            <Fit as="span" size="1.75rem" style={{ fontWeight: 700, letterSpacing: '0.2em', '--len': 9 }} text={h.code} />
-            <span className="small muted" style={{ display: 'flex', alignItems: 'center', gap: 4 }}><Icon name={copied ? 'check' : 'copy'} size="1rem" />{copied ? 'Copiat' : 'apasă ca să copiezi'}</span>
-          </button>
-          <div className="small muted">{h.members.map((m) => m.display_name).join(', ')}</div>
-        </div>
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <button type="button" className="btn sm danger-ghost" onClick={leave}>Ieși din casă</button>
-        </div>
-      </section>
+      {h.members.length < 2 && (
+        <section className="card" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 14 }}>
+          <div style={{ minWidth: 0, flex: '1 1 14rem' }}>
+            <div className="small muted">Ești singur în casă. Dă codul ăsta celui cu care stai: îl scrie la „Comun → Am primit un cod”</div>
+            <button type="button" className="codebtn fit-box" onClick={copy} aria-label={`Codul ${h.code}. Apasă ca să-l copiezi`}>
+              <Fit as="span" size="1.75rem" style={{ fontWeight: 700, letterSpacing: '0.2em', '--len': 9 }} text={h.code} />
+              <span className="small muted" style={{ display: 'flex', alignItems: 'center', gap: 4 }}><Icon name={copied ? 'check' : 'copy'} size="1rem" />{copied ? 'Copiat' : 'apasă ca să copiezi'}</span>
+            </button>
+          </div>
+        </section>
+      )}
+      <div className="small muted" style={{ textAlign: 'center' }}>Comune: {sharedNames.join(', ')} · <button type="button" className="linkbtn" onClick={() => setSettings(true)}>schimbă în setări</button></div>
+      {settings && <HouseholdSettings household={h} meId={user.id} onClose={() => setSettings(false)} onChanged={() => { setHv((v) => v + 1); refresh(); }} />}
     </>
   );
 }

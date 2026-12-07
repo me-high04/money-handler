@@ -67,15 +67,20 @@ const realApi = {
   household: async () => {
     const h = must(await supabase.from('households').select('*').maybeSingle());
     if (!h) return null;
-    const members = must(await supabase.from('household_members').select('user_id, display_name, joined_at').eq('household_id', h.id).order('joined_at'));
+    const members = must(await supabase.from('household_members').select('user_id, display_name, color, joined_at').eq('household_id', h.id).order('joined_at'));
     return { ...h, members };
   },
   createHousehold: async (name, displayName) => must(await supabase.rpc('create_household', { p_name: name, p_display_name: displayName })),
   joinHousehold: async (code, displayName) => must(await supabase.rpc('join_household', { p_code: code, p_display_name: displayName })),
   leaveHousehold: async () => must(await supabase.rpc('leave_household')),
+  updateHousehold: async (id, patch) => must(await supabase.from('households').update(patch).eq('id', id)),
+  updateMyMember: async (patch) => must(await supabase.from('household_members').update(patch).eq('user_id', await uid())),
+  regenerateHouseholdCode: async () => must(await supabase.rpc('regenerate_household_code')),
+  shoppingFavorites: async () => must(await supabase.from('shopping_favorites').select('*').order('uses', { ascending: false }).order('last_used', { ascending: false }).limit(16)),
+  deleteFavorite: async (household_id, key) => must(await supabase.from('shopping_favorites').delete().eq('household_id', household_id).eq('key', key)),
   // lista de cumpărături comună (RLS: doar casa ta)
   shopping: async () => must(await supabase.from('shopping_items').select('*').order('done').order('created_at', { ascending: false }).limit(200)),
-  addShopping: async (household_id, text) => must(await supabase.from('shopping_items').insert({ household_id, text }).select().single()),
+  addShopping: async (household_id, text) => must(await supabase.rpc('add_shopping_item', { p_text: text })),
   setShoppingDone: async (id, done) => must(await supabase.from('shopping_items').update({ done, done_by: done ? await uid() : null, done_at: done ? new Date().toISOString() : null }).eq('id', id)),
   deleteShopping: async (id) => must(await supabase.from('shopping_items').delete().eq('id', id)),
   clearShoppingDone: async () => must(await supabase.from('shopping_items').delete().eq('done', true)),

@@ -6,18 +6,22 @@ import Icon from './Icon.jsx';
 import { Skeleton } from './Info.jsx';
 
 // Lista de cumpărături a casei: o vedeți amândoi; se bifează și singură când încarci bonul
-export default function ShoppingList({ household }) {
+export default function ShoppingList({ household, onChanged }) {
   const fb = useFeedback();
   const [v, setV] = useState(0);
   const list = useLoad(() => api.shopping(), [v]);
+  const favs = useLoad(() => api.shoppingFavorites(), [v]);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const inputRef = useRef(null);
-  const reload = () => setV((x) => x + 1);
+  const reload = () => { setV((x) => x + 1); onChanged?.(); };
   const nameOf = (id) => household.members.find((m) => m.user_id === id)?.display_name || '';
   const items = list.data || [];
   const todo = items.filter((i) => !i.done);
   const done = items.filter((i) => i.done);
+  const inList = new Set(todo.map((i) => i.text.trim().toLowerCase()));
+  const quick = (favs.data || []).filter((f) => !inList.has(f.key)).slice(0, 8);
+  const addFav = async (f) => { try { await api.addShopping(household.id, f.text); reload(); } catch (e) { fb.err(e); } };
 
   const add = async (e) => {
     e.preventDefault();
@@ -43,6 +47,11 @@ export default function ShoppingList({ household }) {
         <input ref={inputRef} className="input" aria-label="Adaugă în listă" placeholder="ex. lapte, ouă, detergent" enterKeyHint="done" autoCapitalize="sentences" value={text} onChange={(e) => setText(e.target.value)} />
         <button className="btn sm blue" disabled={busy || !text.trim()} aria-busy={busy}><Icon name="plus" size="1rem" /> Adaugă</button>
       </form>
+      {quick.length > 0 && (
+        <div className="chips" role="group" aria-label="Cumpărate des: adaugă cu o atingere">
+          {quick.map((f) => <button key={f.key} type="button" className="chip" onClick={() => addFav(f)}><Icon name="plus" size="0.9rem" /> {f.text}</button>)}
+        </div>
+      )}
       {!list.data && !list.error && <Skeleton lines={3} />}
       {list.data && !items.length && <div className="empty">Lista e goală. Scrie ce trebuie luat; mai multe deodată, cu virgulă. Când încarcă cineva bonul, ce s‑a cumpărat se bifează singur.</div>}
       <ul className="shop" aria-label="De cumpărat">

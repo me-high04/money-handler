@@ -69,6 +69,7 @@ let hGoals = [
   { id: 'hg2', household_id: 'h1', name: 'Aspirator robot', target_amount: 1200, deadline: null, status: 'active', created_by: 'mock', created_at: new Date().toISOString() }
 ];
 const hContrib = [];
+let favs = [{ household_id: 'h1', key: 'lapte', text: 'Lapte', uses: 6 }, { household_id: 'h1', key: 'oua', text: 'Ouă', uses: 4 }, { household_id: 'h1', key: 'paine', text: 'Pâine', uses: 4 }, { household_id: 'h1', key: 'detergent vase', text: 'Detergent vase', uses: 2 }, { household_id: 'h1', key: 'hartie igienica', text: 'Hârtie igienică', uses: 2 }];
 let shopping = [
   { id: 's1', household_id: 'h1', text: 'Lapte', added_by: 'bro', done: false, created_at: new Date().toISOString() },
   { id: 's2', household_id: 'h1', text: 'Detergent vase', added_by: 'mock', done: false, created_at: new Date().toISOString() },
@@ -106,13 +107,18 @@ const baseApi = {
   transactionsRange: (from, to) => wait([...transactions, ...history].filter((t) => t.occurred_on >= from && t.occurred_on <= to)),
   allTransactions: () => wait([...history, ...transactions]),
   shopping: () => wait(shopping),
+  updateHousehold: async (hid, patch) => { household = { ...household, ...patch }; },
+  updateMyMember: async (patch) => { household = { ...household, members: household.members.map((m) => (m.user_id === 'mock' ? { ...m, ...patch } : m)) }; },
+  regenerateHouseholdCode: async () => { household = { ...household, code: Math.random().toString(36).slice(2, 8).toUpperCase() }; return household.code; },
+  shoppingFavorites: () => wait(favs),
+  deleteFavorite: async (hid, key) => { favs = favs.filter((f) => f.key !== key); },
   householdGoals: () => wait(hGoals),
   householdGoalTotals: () => wait(hContrib.reduce((acc, c) => { const t = [...transactions, ...history].find((x) => x.id === c.tx); if (!t) return acc; const e = acc.find((a) => a.goal_id === c.goal && a.user_id === c.user); if (e) e.total += t.amount; else acc.push({ goal_id: c.goal, user_id: c.user, total: t.amount }); return acc; }, [])),
   addHouseholdGoal: async (hid, r) => { const g = { id: `hg${Date.now()}`, household_id: hid, status: 'active', created_by: 'mock', created_at: new Date().toISOString(), ...r }; hGoals.push(g); return g; },
   updateHouseholdGoal: async (gid, p) => { hGoals = hGoals.map((g) => (g.id === gid ? { ...g, ...p } : g)); },
   deleteHouseholdGoal: async (gid) => { hGoals = hGoals.filter((g) => g.id !== gid); },
   contributeHouseholdGoal: async (goal, amount) => { const g = hGoals.find((x) => x.id === goal); const t = T('expense', amount, 'eco', `Comun: ${g.name}`, today()); transactions.unshift(t); hContrib.push({ tx: t.id, goal, user: 'mock' }); return t.id; },
-  addShopping: async (hid, text) => { const it = { id: `s${Date.now()}`, household_id: hid, text, added_by: 'mock', done: false, created_at: new Date().toISOString() }; shopping.unshift(it); return it; },
+  addShopping: async (hid, text) => { const it = { id: `s${Date.now()}${Math.random()}`, household_id: hid, text, added_by: 'mock', done: false, created_at: new Date().toISOString() }; shopping.unshift(it); const k = text.toLowerCase(); const f = favs.find((x) => x.key === k); if (f) f.uses += 1; else favs.push({ household_id: hid, key: k, text, uses: 1 }); return it.id; },
   setShoppingDone: async (sid, done) => { shopping = shopping.map((s) => (s.id === sid ? { ...s, done, done_by: done ? 'mock' : null } : s)); },
   deleteShopping: async (sid) => { shopping = shopping.filter((s) => s.id !== sid); },
   clearShoppingDone: async () => { shopping = shopping.filter((s) => !s.done); },
@@ -149,8 +155,8 @@ const baseApi = {
   leaveHousehold: async () => { household = null; },
   sharedTransactions: (month, ids) => wait([
     ...transactions.filter((t) => ids.includes(t.category_id) && t.occurred_on.startsWith(month.slice(0, 7))).map((t) => ({ ...t, user_id: 'mock' })),
-    { id: 'b1', user_id: 'bro', amount: 312.4, category_id: 'sup', note: 'Kaufland: lapte, ouă, pui, legume, paste făinoase integrale', occurred_on: day(1) },
-    { id: 'b2', user_id: 'bro', amount: 64.9, category_id: 'casa', note: 'Detergent Ariel, saci menaj', occurred_on: day(1) }
+    { id: 'b1', user_id: 'bro', amount: 312.4, category_id: 'sup', note: 'Kaufland: lapte, ouă, pui, legume, paste făinoase integrale', occurred_on: day(1), created_at: new Date(Date.now() - 3600e3 * 5).toISOString() },
+    { id: 'b2', user_id: 'bro', amount: 64.9, category_id: 'casa', note: 'Detergent Ariel, saci menaj', occurred_on: day(1), created_at: new Date(Date.now() - 3600e3 * 26).toISOString() }
   ])
 };
 let household = { id: 'h1', name: 'Acasă — Drumul Taberei', code: 'K7Q2MX', members: [{ user_id: 'mock', display_name: 'Mihai' }, { user_id: 'bro', display_name: 'Andrei' }] };
