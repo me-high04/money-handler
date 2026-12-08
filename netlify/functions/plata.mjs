@@ -24,7 +24,14 @@ export default async (req) => {
     const m = t.match(/-?\d+(?:[.,]\d{1,2})?(?!.*\d)/);
     if (m) { amount = m[0]; merchant ??= t.replace(m[0], '').replace(/\b(lei|ron)\b/gi, '').trim(); }
   }
+  // dacă Scurtăturile n-au pus suma într-un câmp clar, o căutăm în tot ce a venit
+  if ((amount == null || String(amount).trim() === '') && raw) {
+    const m = raw.replace(/"(?:merchant|p_merchant)"\s*:\s*"[^"]*"/i, '').match(/-?\d+(?:[.,]\d{1,2})?/);
+    if (m) amount = m[0];
+  }
   const { status, data } = await rpc('ingest_payment', { p_token: k, p_merchant: merchant == null ? null : String(merchant), p_amount: amount == null ? null : String(amount), p_card: card == null ? null : String(card) });
+  // jurnal (ultimele 30), ca să vedem exact ce trimite iPhone-ul când ceva nu merge
+  try { await rpc('log_ingest', { p_token: k, p_payload: `${req.headers.get('content-type') || ''}\n${raw}`, p_result: data }); } catch { /* opțional */ }
   return json(data, status >= 500 ? 502 : 200);
 };
 
