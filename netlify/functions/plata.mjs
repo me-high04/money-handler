@@ -2,7 +2,7 @@ import { rpc, json } from './_supa.mjs';
 
 // POST /api/plata?k=CHEIA  — trimis de automatizarea Wallet din Scurtături.
 // Corpul poate fi JSON ({ merchant, amount, card } sau p_merchant/p_amount), formular sau text simplu.
-const pick = (o, ...names) => { for (const n of names) for (const k of Object.keys(o || {})) if (k.toLowerCase() === n) return o[k]; return undefined; };
+const pick = (o, ...names) => { for (const n of names) for (const k of Object.keys(o || {})) if (k.trim().toLowerCase() === n) return o[k]; return undefined; };
 
 export default async (req) => {
   const url = new URL(req.url);
