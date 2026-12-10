@@ -15,6 +15,7 @@ import { useFeedback } from '../components/Feedback.jsx';
 import { spendPerDay, weekSummary, lastWeek } from '../lib/insights.js';
 import SavingsDialog, { OpeningDialog } from '../components/SavingsDialog.jsx';
 import { BudgetsCard, ChallengeCard, ScoreCard } from '../components/Engage.jsx';
+import { startTour } from '../components/Tour.jsx';
 import { WeeklyFeedback } from '../components/FeedbackDialog.jsx';
 import { useState } from 'react';
 import { addMonths } from '../lib/dates.js';
@@ -82,12 +83,12 @@ export default function Home({ user }) {
   return (
     <>
       <WeeklyFeedback />
-      <TopBar hello={hello} title={title} actions={<Link to="/setari" className="iconbtn mobile-only" aria-label="Setări"><Icon name="gear" size="1.25rem" /></Link>} />
+      <TopBar hello={hello} title={title} actions={<span style={{ display: 'flex', gap: 8 }}><button type="button" className="iconbtn help-btn" aria-label="Turul aplicației" onClick={startTour}>?</button><Link to="/setari" className="iconbtn mobile-only" aria-label="Setări"><Icon name="gear" size="1.25rem" /></Link></span>} />
       {m.error && <div className="err" role="alert">{m.error}</div>}
 
       {/* 1. Starea principală */}
       <div className="row">
-        <section className="hero side" aria-labelledby="h-ramas">
+        <section className="hero side" aria-labelledby="h-ramas" data-tour="sold">
           <div className="label" id="h-ramas" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>{hasOpening || !bal.data ? 'Sold curent' : 'Îți mai rămân luna asta'} <Info term={hasOpening ? 'sold' : 'ramas'} /></div>
           <Money as="div" className="big" size="clamp(1.9rem, 6vw + 0.75rem, 3.25rem)" value={sold} />
           {bal.data && !hasOpening && (
@@ -104,11 +105,11 @@ export default function Home({ user }) {
           </div>
           <button type="button" className="btn hero-add mobile-only" onClick={() => openAdd?.()}><Icon name="plus" size="1.25rem" stroke={2.6} /> Adaugă cheltuială sau venit</button>
         </section>
-        <div className="grow desktop-only"><QuickAdd /></div>
+        <div className="grow desktop-only" data-tour="add"><QuickAdd /></div>
       </div>
 
       {/* Economii: cât ai pus deoparte */}
-      <section className="savings-box" aria-labelledby="h-savbox">
+      <section className="savings-box" aria-labelledby="h-savbox" data-tour="savbox">
         <Link to="/economii" className="savings-box-main">
           <span className="qi" style={{ background: '#F3F0FF', color: '#5F3DC4' }}><Icon name="wallet" /></span>
           <span style={{ minWidth: 0, flex: '1 1 auto' }} className="fit-box">
@@ -122,7 +123,7 @@ export default function Home({ user }) {
 
       {/* 2. Ce e de făcut acum */}
       {todo > 0 && (
-        <section className="card stack" aria-labelledby="h-todo" style={{ gap: 6 }}>
+        <section className="card stack" aria-labelledby="h-todo" style={{ gap: 6 }} data-tour="todo">
           <h2 id="h-todo" className="sec-title">De făcut <span className="count">{todo}</span></h2>
           {showLeft && (
             <div className="todo-row leftover" role="group" aria-label={`Bani rămași din ${prevName}`}>

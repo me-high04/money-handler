@@ -28,7 +28,7 @@ export function BudgetsCard({ monthTxs, version }) {
   const dim = new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0).getDate();
 
   return (
-    <section className="card stack" aria-labelledby="h-bud" style={{ gap: 12 }}>
+    <section className="card stack" aria-labelledby="h-bud" style={{ gap: 12 }} data-tour="budgets">
       <div className="sec-head">
         <h2 id="h-bud" className="sec-title"><Icon name="target" /> Bugete pe {MONTHS[new Date().getMonth()]}</h2>
         <button type="button" className="see-all" onClick={() => setEdit(true)}>{rows?.length ? 'Modifică' : 'Setează'} <Icon name="next" size="1rem" /></button>
@@ -139,7 +139,7 @@ export function ChallengeCard({ txs, onMove }) {
   const showPrevWin = prevP?.won && !prev.moved && prevP.saved >= 10;
 
   return (
-    <section className="card stack chal" aria-labelledby="h-chal" style={{ gap: 10 }}>
+    <section className="card stack chal" aria-labelledby="h-chal" style={{ gap: 10 }} data-tour="chal">
       <div className="sec-head">
         <h2 id="h-chal" className="sec-title">⚡ Provocarea săptămânii</h2>
         {ch && ch.status === 'active' && <span className="small muted">{daysLeftInWeek() === 0 ? 'ultima zi' : `${daysLeftInWeek()} ${daysLeftInWeek() === 1 ? 'zi' : 'zile'} rămase`}</span>}
@@ -207,7 +207,7 @@ export function ScoreCard({ txs, moves }) {
   if (!hasData) return null;
   const color = a.score >= 70 ? 'var(--green)' : a.score >= 50 ? '#F08C00' : 'var(--danger)';
   return (
-    <section className="card stack" aria-labelledby="h-score" style={{ gap: 10 }}>
+    <section className="card stack" aria-labelledby="h-score" style={{ gap: 10 }} data-tour="score">
       <button type="button" className="score-head" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
         <Ring value={a.score / 100} color={color} size={64} label={a.score} />
         <span style={{ flex: '1 1 10rem', minWidth: 0, textAlign: 'left' }}>

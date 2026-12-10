@@ -14,6 +14,7 @@ import { lei } from '../lib/format.js';
 import IngestSetup from '../components/IngestSetup.jsx';
 import FeedbackDialog from '../components/FeedbackDialog.jsx';
 import NotifySettings from '../components/NotifySettings.jsx';
+import { startTour } from '../components/Tour.jsx';
 
 export default function Settings({ user }) {
   const [fbOpen, setFbOpen] = useState(false);
@@ -72,6 +73,17 @@ export default function Settings({ user }) {
         </div>
       </section>
       {opening && <OpeningDialog current={st.data} onClose={() => setOpening(false)} onDone={() => setSv((x) => x + 1)} />}
+
+      <section className="card stack" aria-labelledby="h-tour">
+        <h2 id="h-tour" className="sec-title"><Icon name="info" /> Ghidul aplicației</h2>
+        <div className="setrow">
+          <span style={{ flex: '1 1 12rem', minWidth: 0 }}>
+            <b style={{ display: 'block' }}>Te-ai pierdut prin aplicație?</b>
+            <span className="small muted">Un tur de un minut: ce face fiecare parte și unde o găsești.</span>
+          </span>
+          <button type="button" className="btn sm blue" onClick={startTour}>Arată-mi aplicația</button>
+        </div>
+      </section>
 
       <NotifySettings />
 

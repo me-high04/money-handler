@@ -1,3 +1,4 @@
+import Tour from './Tour.jsx';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { supabase } from '../supabase.js';
@@ -85,9 +86,10 @@ export default function Layout() {
       </main>
       <nav className="bottomnav" aria-label="Meniu principal">
         {LINKS.slice(0, 2).map(([to, l, ic]) => <NavItem key={to} to={to} l={l} ic={ic} on={isActive(to, pathname)} />)}
-        <button type="button" className="fab" aria-label="Adaugă rapid o cheltuială sau un venit" onClick={() => setSheet(true)}><Icon name="plus" size="1.75rem" stroke={2.6} /></button>
+        <button type="button" className="fab" data-tour="add" aria-label="Adaugă rapid o cheltuială sau un venit" onClick={() => setSheet(true)}><Icon name="plus" size="1.75rem" stroke={2.6} /></button>
         {LINKS.slice(2, 4).map(([to, l, ic]) => <NavItem key={to} to={to} l={l} ic={ic} on={isActive(to, pathname)} />)}
       </nav>
+      <Tour />
       {sheet && (
         <Dialog title="Adaugă rapid" onClose={closeSheet}>
           {(close, finish) => <QuickAdd bare title="Ce ai mai cheltuit sau încasat?" autoFocus showFrequent onDone={finish} />}

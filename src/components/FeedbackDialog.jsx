@@ -63,7 +63,7 @@ export function WeeklyFeedback() {
       if (now - get(LS_FIRST) < WEEK || now - get(LS_LAST) < WEEK) return undefined;
     }
     // după ecranul de pornire și după ce s-a încărcat pagina
-    const t = setTimeout(() => { if (!document.querySelector('.splash, .dialog-backdrop')) { set(LS_LAST, Date.now()); setOpen(true); } }, 4000);
+    const t = setTimeout(() => { if (!document.querySelector('.splash, .dialog-backdrop, .tour')) { set(LS_LAST, Date.now()); setOpen(true); } }, 4000);
     return () => clearTimeout(t);
   }, []);
   return open ? <FeedbackDialog weekly onClose={() => setOpen(false)} /> : null;
