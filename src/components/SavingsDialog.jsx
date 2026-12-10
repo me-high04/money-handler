@@ -1,3 +1,4 @@
+import { celebrate } from './Burst.jsx';
 import { useId, useRef, useState } from 'react';
 import Dialog from './Dialog.jsx';
 import { api } from '../lib/api.js';
@@ -33,6 +34,7 @@ export default function SavingsDialog({ mode = 'in', savings = 0, available = nu
       if (kind === 'in') { const room = await savingsRoomError(amount); if (room) { setErr(room); return; } }
       const mv = await api.addSavingsMove(kind === 'in' ? amount : -amount, note.trim());
       refresh(); onDone?.(); finish();
+      if (kind === 'in') celebrate({ text: `🐷 +${lei(amount)} la economii`, color: '#7950F2', confetti: true });
       fb.ok(kind === 'in' ? `Ai pus ${lei(amount)} deoparte.` : `Ai scos ${lei(amount)} din economii. S-au întors în soldul curent.`, {
         ms: 5000, action: mv?.id ? { label: 'Anulează', run: async () => { try { await api.deleteSavingsMove(mv.id); refresh(); onDone?.(); } catch (e2) { fb.err(e2); } } } : undefined
       });

@@ -628,3 +628,42 @@ input[type='search']::-webkit-search-cancel-button { -webkit-appearance: none; }
 .copybtn code.secret { font-weight: 700; }
 .easy { border: 1px solid var(--line); border-radius: 1rem; padding: 0.875rem 1rem; }
 .easy-t { display: block; font-size: 1rem; }
+
+/* Momente de bucurie */
+.bursts { position: fixed; inset: 0; pointer-events: none; z-index: 450; }
+.burst { position: absolute; left: 50%; bottom: 30%; }
+.burst-pill { position: absolute; left: 0; transform: translateX(-50%); white-space: nowrap; color: #fff; font-weight: 700; font-size: 1.0625rem; padding: 0.5rem 1rem; border-radius: 999px; box-shadow: 0 8px 24px rgba(28,33,64,.25); animation: burst-fly 1.3s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes burst-fly { 0% { opacity: 0; transform: translate(-50%, 20px) scale(.8); } 15% { opacity: 1; transform: translate(-50%, 0) scale(1.05); } 70% { opacity: 1; transform: translate(-50%, -18vh) scale(.95); } 100% { opacity: 0; transform: translate(-50%, -34vh) scale(.6); } }
+.confetti { position: absolute; left: 0; top: 0; border-radius: 2px; animation: confetti 1.4s cubic-bezier(.15,.7,.3,1) both; }
+@keyframes confetti { 0% { transform: translate(0,0) rotate(0); opacity: 1; } 60% { opacity: 1; } 100% { transform: translate(var(--x), var(--y)) rotate(var(--r)); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .burst-pill { animation: fade-in .2s both; } }
+
+/* Bugete */
+.bud { display: grid; gap: 4px; }
+.bud-top { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+.bud-bar { position: relative; height: 0.625rem; }
+.bud-bar > div { transition: width .6s var(--ease); }
+.bud-bar > i { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--ink); opacity: .35; border-radius: 1px; }
+.bud-in { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+.score-head { display: flex; align-items: center; gap: 14px; border: 0; background: none; padding: 0; color: inherit; cursor: pointer; width: 100%; flex-wrap: wrap; }
+.chal { border: 2px solid var(--blue-soft); }
+
+/* Teancul „De verificat” */
+.swipe-stack { position: relative; min-height: 15rem; display: grid; }
+.swipe-card { grid-area: 1 / 1; position: relative; background: var(--card); border-radius: 1.5rem; padding: 1.75rem 1.5rem; display: flex; flex-direction: column; gap: 0.5rem; box-shadow: 0 10px 30px rgba(28,33,64,.12); touch-action: pan-y; user-select: none; cursor: grab; transition: transform .25s var(--ease), opacity .25s var(--ease); }
+.swipe-card.under { transform: scale(.95) translateY(12px); opacity: .6; box-shadow: none; }
+.swipe-card.leave-right { transform: translateX(120%) rotate(14deg) !important; opacity: 0; }
+.swipe-card.leave-left { transform: translateX(-120%) rotate(-14deg) !important; opacity: 0; }
+.swipe-hint { position: absolute; top: 1rem; font-weight: 800; font-size: 1rem; padding: 0.25rem 0.625rem; border-radius: 0.5rem; border: 2px solid; pointer-events: none; }
+.swipe-hint.yes { right: 1rem; color: var(--green); }
+.swipe-hint.no { left: 1rem; color: #F08C00; }
+.chips { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+
+/* Reacții */
+.react { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding-left: 3.25rem; margin-top: -2px; }
+.react-pill { font-size: 0.9375rem; background: var(--bg); border-radius: 999px; padding: 0.0625rem 0.5rem; }
+.react-add { min-width: 2rem; min-height: 2rem; border: 1px dashed var(--line); border-radius: 999px; background: none; color: var(--muted); font-size: 0.875rem; }
+.react-pick { display: inline-flex; gap: 2px; background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 2px; }
+.react-pick button { border: 0; background: none; font-size: 1.25rem; min-width: 2.5rem; min-height: 2.5rem; border-radius: 999px; }
+.react-pick button[aria-pressed="true"] { background: var(--blue-soft); }
+button.see-all { border: 0; background: none; padding: 0 0.25rem; cursor: pointer; font-family: inherit; }

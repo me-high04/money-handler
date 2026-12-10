@@ -14,6 +14,7 @@ import Info, { Skeleton } from '../components/Info.jsx';
 import { useFeedback } from '../components/Feedback.jsx';
 import { spendPerDay, weekSummary, lastWeek } from '../lib/insights.js';
 import SavingsDialog, { OpeningDialog } from '../components/SavingsDialog.jsx';
+import { BudgetsCard, ChallengeCard, ScoreCard } from '../components/Engage.jsx';
 import { WeeklyFeedback } from '../components/FeedbackDialog.jsx';
 import { useState } from 'react';
 import { addMonths } from '../lib/dates.js';
@@ -148,11 +149,11 @@ export default function Home({ user }) {
             </Link>
           )}
           {unknown.length > 0 && (
-            <Link to="/tranzactii?verifica=1" className="todo-row">
+            <Link to="/verifica" className="todo-row">
               <span className="cico" style={{ background: 'var(--warn-soft)', color: 'var(--warn-ink)' }}><Icon name="alert" size="1.125rem" /></span>
               <span style={{ flex: '1 1 9rem', minWidth: 0 }}>
                 <b style={{ display: 'block' }}>{unknown.length === 1 ? '1 tranzacție fără categorie' : `${unknown.length} tranzacții fără categorie`}</b>
-                <span className="small muted ellipsis" style={{ display: 'block' }}>„{unknown[0].note || unknown[0].raw_text}” · alege categoria, o țin minte</span>
+                <span className="small muted ellipsis" style={{ display: 'block' }}>„{unknown[0].note || unknown[0].raw_text}” · glisează cartonașele, durează un minut</span>
               </span>
               <span className="todo-end"><span className="badge warn">de verificat</span><Icon name="next" size="1.125rem" className="chev" /></span>
             </Link>
@@ -190,6 +191,11 @@ export default function Home({ user }) {
           </div>
         </section>
       )}
+
+      {/* Bugete, provocarea săptămânii, scorul */}
+      <ChallengeCard txs={wk.data} onMove={(amount, note, after) => setDlg({ kind: 'in', preset: amount, note, after })} />
+      <BudgetsCard monthTxs={tx.data} version={bv} />
+      <ScoreCard txs={wk.data} moves={sm.data} />
 
       {/* 3. Acțiuni rapide */}
       <nav className="quick" aria-label="Acțiuni rapide">
@@ -243,7 +249,7 @@ export default function Home({ user }) {
       </div>
       {dlg && (dlg.kind === 'opening'
         ? <OpeningDialog current={st.data} onClose={() => setDlg(null)} onDone={() => setBv((x) => x + 1)} />
-        : <SavingsDialog mode={dlg.kind} savings={savings || 0} available={bal.data ? Number(bal.data.current_balance) : null} preset={dlg.preset} note={dlg.note} onClose={() => setDlg(null)} onDone={() => { if (dlg.left) markLeft(); setBv((x) => x + 1); }} />)}
+        : <SavingsDialog mode={dlg.kind} savings={savings || 0} available={bal.data ? Number(bal.data.current_balance) : null} preset={dlg.preset} note={dlg.note} onClose={() => setDlg(null)} onDone={() => { if (dlg.left) markLeft(); dlg.after?.(); setBv((x) => x + 1); }} />)}
     </>
   );
 }

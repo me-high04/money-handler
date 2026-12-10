@@ -1,3 +1,4 @@
+import { Reactions, HouseholdChallenge } from '../components/HouseholdFun.jsx';
 import { useMemo, useState } from 'react';
 import { TopBar } from '../components/Layout.jsx';
 import MonthSwitch from '../components/MonthSwitch.jsx';
@@ -76,6 +77,7 @@ export default function Shared({ user }) {
   const [settings, setSettings] = useState(false);
   const [hv, setHv] = useState(0);
   const [rev, setRev] = useState(0);
+  const [rx, setRx] = useState(0);
   const hh = useLoad(() => api.household(), [hv]);
   const shared = useMemo(() => sharedCategoryIds(categories, hh.data), [categories, hh.data]);
   const shop = useLoad(() => (hh.data ? api.shopping() : Promise.resolve([])), [hh.data?.id, rev]);
@@ -84,12 +86,14 @@ export default function Shared({ user }) {
     [hh.data?.id, month, shared.join(',')]
   );
 
+  const reacts = useLoad(() => (tx.data ? api.reactions(tx.data[0].map((t) => t.id)) : Promise.resolve([])), [tx.data, rx]);
   if (hh.loading && !hh.data) return (<><TopBar title="Comun" back="/" /><div className="card reserve"><Skeleton lines={4} /></div></>);
   if (hh.error) return (<><TopBar title="Comun" back="/" /><div className="err" role="alert">{humanError(hh.error)}</div></>);
   if (!hh.data) return (<><TopBar title="Comun" back="/" hello="Cheltuieli pe casă, împreună" /><Setup email={user.email} onDone={() => { refresh(); fb.ok('Gata! Dă-i codul celui cu care stai.'); }} /></>);
 
   const h = hh.data;
   const [rows, prevRows] = tx.data || [[], []];
+  const reactsAll = reacts.data || [];
   const total = rows.reduce((a, t) => a + Number(t.amount), 0);
   const prevTotal = prevRows.reduce((a, t) => a + Number(t.amount), 0);
   const nameOf = (id) => h.members.find((m) => m.user_id === id)?.display_name || 'Fost membru';
@@ -158,6 +162,8 @@ export default function Shared({ user }) {
 
       <HouseholdGoals household={h} colorOf={colorOf} meId={user.id} />
 
+      {h.members.length > 1 && <HouseholdChallenge household={h} sharedIds={shared} nameOf={nameOf} colorOf={colorOf} />}
+
       <ShoppingList household={h} onChanged={() => setRev((r) => r + 1)} />
 
       <HouseholdActivity household={h} tx={rows} shopping={shop.data || []} meId={user.id} label={label} />
@@ -174,6 +180,7 @@ export default function Shared({ user }) {
               <div className="small muted ellipsis">{nameOf(t.user_id)} · {dayLabel(t.occurred_on)} · {label(t.category_id)}</div>
             </div>
             <div className="amt">{lei(t.amount)}</div>
+            <Reactions tx={t} mine={user.id} all={reactsAll} nameOf={nameOf} onChange={() => setRx((x) => x + 1)} />
           </div>
         ))}
       </section>

@@ -1,3 +1,4 @@
+import { celebrate } from './Burst.jsx';
 import { savingsRoomError } from '../lib/savingsRoom.js';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -59,6 +60,7 @@ export default function QuickAdd({ title = 'Ce ai mai cheltuit?', autoFocus = fa
         if (room) throw new Error(room);
         const mv = await api.addSavingsMove(parsed.amount, cap(parsed.description) || null, parsed.dateHint === 'ieri' ? yesterday() : undefined);
         fb.ok(`Pus deoparte: ${lei(parsed.amount)} la Economii.`, { ms: 5000, action: mv?.id ? { label: 'Anulează', run: async () => { try { await api.deleteSavingsMove(mv.id); refresh(); } catch (er) { fb.err(er); } } } : undefined });
+        celebrate({ text: `🐷 +${lei(parsed.amount)} la economii`, color: '#7950F2', confetti: true });
         setText(''); setPicking(false); refresh(); onDone?.();
         return;
       }
@@ -74,6 +76,12 @@ export default function QuickAdd({ title = 'Ce ai mai cheltuit?', autoFocus = fa
         action: row?.id ? { label: 'Anulează', run: async () => { try { await api.deleteTransaction(row.id); refresh(); fb.info('Am anulat adăugarea.'); } catch (er) { fb.err(er); } } } : undefined,
         ms: 5000
       });
+      {
+        const tc = top(categoryId);
+        celebrate(parsed.type === 'income'
+          ? { text: `+${lei(parsed.amount)} 💸`, color: '#2B8A3E', confetti: parsed.amount >= 500 }
+          : { text: `−${lei(parsed.amount)} → ${tc?.name || 'De verificat'}`, color: tc ? catColors(tc.name, tc.kind).ring : '#5C677D' });
+      }
       setText('');
       setPicking(false);
       refresh();

@@ -70,6 +70,10 @@ let hGoals = [
 ];
 const hContrib = [];
 let ingest = null;
+let budgetRows = [{ category_id: 'man', amount: 1200, locked: true }, { category_id: 'dis', amount: 500, locked: true }, { category_id: 'tr', amount: 300, locked: true }];
+let challengeRows = [];
+let hChallenge = null;
+let reactionRows = [];
 let settingsRow = { opening_balance: 2400, savings_opening: 3000, opening_date: m0 };
 let moves = [{ id: 'sv1', amount: 500, note: 'Din salariu', occurred_on: m0, created_at: new Date().toISOString() }, { id: 'sv2', amount: 300, note: 'Rămași din noiembrie', occurred_on: addMonths(m0, -1).slice(0, 8) + '28', created_at: new Date().toISOString() }];
 let favs = [{ household_id: 'h1', key: 'lapte', text: 'Lapte', uses: 6 }, { household_id: 'h1', key: 'oua', text: 'Ouă', uses: 4 }, { household_id: 'h1', key: 'paine', text: 'Pâine', uses: 4 }, { household_id: 'h1', key: 'detergent vase', text: 'Detergent vase', uses: 2 }, { household_id: 'h1', key: 'hartie igienica', text: 'Hârtie igienică', uses: 2 }];
@@ -153,6 +157,20 @@ const baseApi = {
   addGoal: async (g) => { goals.push({ id: `g${Date.now()}`, saved: 0, priority: 3, status: 'active', ...g }); },
   updateGoal: async (gid, p) => { goals = goals.map((g) => (g.id === gid ? { ...g, ...p } : g)); },
   myId: async () => 'mock',
+  budgets: () => wait(budgetRows.map((b) => ({ ...b, auto: false, avg3: null, months: 1 }))),
+  setBudget: async (category_id, amount, locked = true) => { budgetRows = [...budgetRows.filter((b) => b.category_id !== category_id), { category_id, amount, locked }]; },
+  deleteBudget: async (category_id) => { budgetRows = budgetRows.filter((b) => b.category_id !== category_id); },
+  challenge: (week) => wait(challengeRows.find((c) => c.week_start === week) || null),
+  lastChallenges: () => wait(challengeRows.slice().sort((a, b) => (a.week_start < b.week_start ? 1 : -1)).slice(0, 4)),
+  saveChallenge: async (row) => { const c = { id: `ch${Date.now()}`, status: 'active', moved: false, ...row }; challengeRows = [...challengeRows.filter((x) => x.week_start !== row.week_start), c]; return c; },
+  updateChallenge: async (cid, p) => { challengeRows = challengeRows.map((c) => (c.id === cid ? { ...c, ...p } : c)); },
+  householdChallenge: () => wait(hChallenge),
+  saveHouseholdChallenge: async (row) => { hChallenge = { id: 'hc1', ...row }; return hChallenge; },
+  reactions: (ids) => wait(reactionRows.filter((r) => ids.includes(r.transaction_id))),
+  react: async (transaction_id, emoji) => { reactionRows = reactionRows.filter((r) => !(r.transaction_id === transaction_id && r.user_id === 'mock')); if (emoji) reactionRows.push({ transaction_id, user_id: 'mock', emoji }); },
+  savePushSub: async () => {},
+  deletePushSub: async () => {},
+  saveNotifySettings: async (p) => { settingsRow = { ...settingsRow, ...p }; },
   ingestStatus: () => wait(ingest),
   createIngestToken: async () => { ingest = { created_at: new Date().toISOString(), last_used_at: null }; return 'mh_TEST-cheie-doar-pentru-previzualizare'; },
   revokeIngestToken: async () => { ingest = null; },
@@ -177,6 +195,10 @@ const baseApi = {
   createHousehold: async (name, dn) => { household = { id: 'h1', name, code: 'K7Q2MX', members: [{ user_id: 'mock', display_name: dn }] }; return 'K7Q2MX'; },
   joinHousehold: async () => { household = { id: 'h1', name: 'Acasă', code: 'K7Q2MX', members: [{ user_id: 'bro', display_name: 'Andrei' }, { user_id: 'mock', display_name: 'Mihai' }] }; },
   leaveHousehold: async () => { household = null; },
+  sharedTransactionsRange: (from, to, ids) => wait([
+    ...transactions.filter((t) => ids.includes(t.category_id) && t.occurred_on >= from && t.occurred_on <= to).map((t) => ({ ...t, user_id: 'mock' })),
+    ...[1, 2, 3, 4].flatMap((w) => [{ id: `bw${w}`, user_id: 'bro', type: 'expense', amount: 260, category_id: 'sup', occurred_on: dAgo(w * 7 - 2) }, { id: `mw${w}`, user_id: 'mock', type: 'expense', amount: 190, category_id: 'sup', occurred_on: dAgo(w * 7 - 4) }])
+  ]),
   sharedTransactions: (month, ids) => wait([
     ...transactions.filter((t) => ids.includes(t.category_id) && t.occurred_on.startsWith(month.slice(0, 7))).map((t) => ({ ...t, user_id: 'mock' })),
     { id: 'b1', user_id: 'bro', amount: 312.4, category_id: 'sup', note: 'Kaufland: lapte, ouă, pui, legume, paste făinoase integrale', occurred_on: day(1), created_at: new Date(Date.now() - 3600e3 * 5).toISOString() },

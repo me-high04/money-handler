@@ -8,7 +8,7 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg', 'apple-touch-icon.png'],
-      workbox: { importScripts: ['/share-target.js'], globIgnores: ['ocr/**'], globPatterns: ['**/*.{js,css,html,svg,woff2,png}'], cleanupOutdatedCaches: true, clientsClaim: true, skipWaiting: true },
+      workbox: { importScripts: ['/share-target.js', '/push-sw.js'], globIgnores: ['ocr/**'], globPatterns: ['**/*.{js,css,html,svg,woff2,png}'], cleanupOutdatedCaches: true, clientsClaim: true, skipWaiting: true },
       manifest: {
         name: 'Money Handler',
         short_name: 'Money',

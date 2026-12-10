@@ -74,6 +74,32 @@ const realApi = {
   addSavingsMove: async (amount, note, occurred_on) => must(await supabase.from('savings_moves').insert({ amount, note: note || null, ...(occurred_on ? { occurred_on } : {}) }).select().single()),
   deleteSavingsMove: async (id) => must(await supabase.from('savings_moves').delete().eq('id', id)),
 
+  // Bugete (manuale; după 3 luni se calculează singure)
+  budgets: async () => must(await supabase.rpc('effective_budgets')),
+  setBudget: async (category_id, amount, locked = true) => must(await supabase.from('budgets').upsert({ user_id: await uid(), category_id, amount, locked, updated_at: new Date().toISOString() })),
+  deleteBudget: async (category_id) => must(await supabase.from('budgets').delete().eq('user_id', await uid()).eq('category_id', category_id)),
+  // Provocări
+  challenge: async (week) => must(await supabase.from('challenges').select('*').eq('user_id', await uid()).eq('week_start', week).maybeSingle()),
+  lastChallenges: async () => must(await supabase.from('challenges').select('*').eq('user_id', await uid()).order('week_start', { ascending: false }).limit(4)),
+  saveChallenge: async (row) => must(await supabase.from('challenges').upsert({ user_id: await uid(), ...row }, { onConflict: 'user_id,week_start' }).select().single()),
+  updateChallenge: async (id, patch) => must(await supabase.from('challenges').update(patch).eq('id', id)),
+  householdChallenge: async (week) => must(await supabase.from('household_challenges').select('*').eq('week_start', week).maybeSingle()),
+  saveHouseholdChallenge: async (row) => must(await supabase.from('household_challenges').upsert(row, { onConflict: 'household_id,week_start' }).select().single()),
+  // Reacții la cheltuielile comune
+  reactions: async (ids) => (ids.length ? must(await supabase.from('reactions').select('*').in('transaction_id', ids)) : []),
+  react: async (transaction_id, emoji) => {
+    const me = await uid();
+    if (!emoji) return must(await supabase.from('reactions').delete().eq('transaction_id', transaction_id).eq('user_id', me));
+    return must(await supabase.from('reactions').upsert({ transaction_id, user_id: me, emoji }));
+  },
+  // Notificări
+  savePushSub: async (sub) => {
+    const j = sub.toJSON();
+    must(await supabase.from('push_subs').upsert({ user_id: await uid(), endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth }, { onConflict: 'endpoint' }));
+  },
+  deletePushSub: async (endpoint) => must(await supabase.from('push_subs').delete().eq('endpoint', endpoint)),
+  saveNotifySettings: async (patch) => must(await supabase.from('user_settings').upsert({ user_id: await uid(), ...patch, updated_at: new Date().toISOString() })),
+
   // Apple Pay + bonuri trimise din Lidl Plus (scurtături iPhone)
   ingestStatus: async () => must(await supabase.from('ingest_tokens').select('created_at, last_used_at').eq('user_id', await uid()).maybeSingle()),
   createIngestToken: async () => must(await supabase.rpc('create_ingest_token')),
@@ -118,6 +144,8 @@ const realApi = {
   deleteHouseholdGoal: async (id) => must(await supabase.from('household_goals').delete().eq('id', id)),
   contributeHouseholdGoal: async (goal, amount) => must(await supabase.rpc('contribute_household_goal', { p_goal: goal, p_amount: amount })),
   // tranzacțiile din categoriile comune ale tuturor din casă, pe o lună (RLS le filtrează)
+  sharedTransactionsRange: async (from, to, categoryIds) =>
+    must(await supabase.from('transactions').select('id, user_id, type, amount, category_id, note, occurred_on').eq('type', 'expense').in('category_id', categoryIds).gte('occurred_on', from).lte('occurred_on', to)),
   sharedTransactions: async (month, categoryIds) =>
     must(
       await supabase

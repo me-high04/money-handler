@@ -26,7 +26,7 @@ export function Donut({ parts, size = 210, children, label = 'Cheltuieli pe cate
   );
 }
 
-export function Ring({ value, color = '#3B5BDB', size = 72 }) {
+export function Ring({ value, color = '#3B5BDB', size = 72, label }) {
   const C = 2 * Math.PI * 28;
   const v = Math.max(0, Math.min(1, value || 0));
   return (
@@ -37,7 +37,7 @@ export function Ring({ value, color = '#3B5BDB', size = 72 }) {
           strokeDasharray={`${v * C} ${C}`} transform="rotate(-90 36 36)" />
       </svg>
       <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: size > 60 ? 15 : 12, fontWeight: 700 }}>
-        {Math.round(v * 100)}%
+        {label ?? `${Math.round(v * 100)}%`}
       </div>
     </div>
   );

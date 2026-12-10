@@ -1,3 +1,5 @@
+import Review from './pages/Review.jsx';
+import Bursts from './components/Burst.jsx';
 import { useEffect, useState } from 'react';
 import { BrowserRouter, Route, Routes, Navigate } from 'react-router-dom';
 import { supabase } from './supabase.js';
@@ -21,7 +23,7 @@ const nameOf = (email) => { const n = (email || '').split('@')[0].split(/[._-]/)
 
 export default function App() {
   const [session, setSession] = useState(undefined);
-  return (<><AppInner session={session} setSession={setSession} /><Splash name={session ? nameOf(session.user.email) : ''} /></>);
+  return (<><AppInner session={session} setSession={setSession} /><Splash name={session ? nameOf(session.user.email) : ''} /><Bursts /></>);
 }
 
 function AppInner({ session, setSession }) {
@@ -52,6 +54,7 @@ function AppInner({ session, setSession }) {
             <Route path="bon" element={<Receipt />} />
             <Route path="comun" element={<Shared user={session.user} />} />
             <Route path="setari" element={<Settings user={session.user} />} />
+            <Route path="verifica" element={<Review />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         </Routes>

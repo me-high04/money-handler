@@ -13,6 +13,7 @@ import { OpeningDialog } from '../components/SavingsDialog.jsx';
 import { lei } from '../lib/format.js';
 import IngestSetup from '../components/IngestSetup.jsx';
 import FeedbackDialog from '../components/FeedbackDialog.jsx';
+import NotifySettings from '../components/NotifySettings.jsx';
 
 export default function Settings({ user }) {
   const [fbOpen, setFbOpen] = useState(false);
@@ -71,6 +72,8 @@ export default function Settings({ user }) {
         </div>
       </section>
       {opening && <OpeningDialog current={st.data} onClose={() => setOpening(false)} onDone={() => setSv((x) => x + 1)} />}
+
+      <NotifySettings />
 
       <section className="card stack" aria-labelledby="h-fb">
         <h2 id="h-fb" className="sec-title"><Icon name="info" /> Părerea ta</h2>
