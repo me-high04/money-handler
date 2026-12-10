@@ -11,6 +11,7 @@ export function humanError(e) {
   if (/schema/i.test(m)) return 'Baza de date nu e configurată (schema „money” nu e publică în Supabase).';
   if (/permission|rls|policy/i.test(m)) return 'Nu ai voie să modifici asta din contul tău.';
   if (/cod|code/i.test(m) && /invalid|găsit|not found/i.test(m)) return 'Codul nu e bun. Verifică-l și încearcă din nou.';
+  if (/^Ai doar .* în sold|^Nu ai bani în sold/.test(m)) return m;
   if (/timeout/i.test(m)) return 'Serverul răspunde greu. Încearcă din nou peste câteva secunde.';
   return m ? `N‑a mers: ${m.length > 120 ? m.slice(0, 117) + '…' : m}` : 'Ceva n‑a mers. Încearcă din nou.';
 }

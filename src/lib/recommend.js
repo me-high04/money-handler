@@ -12,7 +12,7 @@ export function freeMonthly(summaries, currentMonth) {
     .sort((a, b) => (a.month < b.month ? 1 : -1))
     .slice(0, 3);
   if (!past.length) return null;
-  const vals = past.map((s) => Number(s.income) - (Number(s.expenses) - Number(s.savings)));
+  const vals = past.map((s) => Number(s.income) - Number(s.expenses)); // economiile nu sunt cheltuieli: banii liberi = încasat − cheltuit
   return Math.max(0, Math.round(vals.reduce((a, b) => a + b, 0) / vals.length));
 }
 

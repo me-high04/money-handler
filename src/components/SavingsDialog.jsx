@@ -4,11 +4,12 @@ import { api } from '../lib/api.js';
 import { lei } from '../lib/format.js';
 import { useData } from '../context.jsx';
 import { humanError, useFeedback } from './Feedback.jsx';
+import { savingsRoomError } from '../lib/savingsRoom.js';
 
 export const toNum = (s) => Number(String(s).replace(/\s/g, '').replace(/\.(?=\d{3}\b)/g, '').replace(',', '.'));
 
 // Pui bani deoparte sau scoți din economii. Sunt transferuri: nu apar la cheltuieli, doar scad / cresc soldul curent.
-export default function SavingsDialog({ mode = 'in', savings = 0, preset, note: presetNote, onClose, onDone }) {
+export default function SavingsDialog({ mode = 'in', savings = 0, available = null, preset, note: presetNote, onClose, onDone }) {
   const fb = useFeedback();
   const { refresh } = useData();
   const uid = useId();
@@ -26,8 +27,10 @@ export default function SavingsDialog({ mode = 'in', savings = 0, preset, note: 
     const amount = toNum(val);
     if (!(amount > 0)) { setErr('Scrie suma în lei, de ex. 300.'); document.getElementById(`${uid}-v`)?.focus(); return; }
     if (kind === 'out' && amount > savings + 0.001) { setErr(`Ai doar ${lei(savings)} la economii.`); document.getElementById(`${uid}-v`)?.focus(); return; }
+    if (kind === 'in' && available != null && amount > available + 0.005) { setErr(available > 0 ? `Ai doar ${lei(available)} în sold. Nu poți pune deoparte mai mult.` : 'Nu ai bani în sold de pus deoparte.'); document.getElementById(`${uid}-v`)?.focus(); return; }
     busyRef.current = true; setBusy(true); setErr(null);
     try {
+      if (kind === 'in') { const room = await savingsRoomError(amount); if (room) { setErr(room); return; } }
       const mv = await api.addSavingsMove(kind === 'in' ? amount : -amount, note.trim());
       refresh(); onDone?.(); finish();
       fb.ok(kind === 'in' ? `Ai pus ${lei(amount)} deoparte.` : `Ai scos ${lei(amount)} din economii. S-au întors în soldul curent.`, {
@@ -53,7 +56,7 @@ export default function SavingsDialog({ mode = 'in', savings = 0, preset, note: 
             <input className="input" autoCapitalize="sentences" enterKeyHint="done" placeholder={kind === 'in' ? 'ex. Din salariu' : 'ex. Pentru reparația mașinii'} value={note} onChange={(e) => setNote(e.target.value)} />
           </label>
           <div className="small muted">
-            {kind === 'in' ? 'Banii trec din soldul curent la economii. Nu apar la cheltuieli.' : `Banii se întorc în soldul curent. Ai acum ${lei(savings)} la economii.`}
+            {kind === 'in' ? `Banii trec din soldul curent la economii. Nu apar la cheltuieli.${available != null ? ` Poți pune cel mult ${lei(Math.max(0, available))}.` : ''}` : `Banii se întorc în soldul curent. Ai acum ${lei(savings)} la economii.`}
           </div>
           <button className="btn" disabled={busy} aria-busy={busy}>{busy ? 'Se salvează…' : kind === 'in' ? 'Pune deoparte' : 'Scoate din economii'}</button>
         </form>

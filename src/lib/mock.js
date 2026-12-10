@@ -95,16 +95,17 @@ const wait = (v) => new Promise((r) => setTimeout(() => r(structuredClone(v)), D
 const curSummary = () => {
   const ts = transactions.filter((t) => t.occurred_on.startsWith(m0.slice(0, 7)));
   const income = ts.filter((t) => t.type === 'income').reduce((a, t) => a + t.amount, 0);
-  const expenses = ts.filter((t) => t.type === 'expense' && !t.paid_from_goal).reduce((a, t) => a + t.amount, 0);
-  const savings = ts.filter((t) => t.type === 'expense' && isSav(t.category_id)).reduce((a, t) => a + t.amount, 0);
-  return { month: m0, income, expenses, savings, balance: income - expenses };
+  const expenses = ts.filter((t) => t.type === 'expense' && !t.paid_from_goal && !isSav(t.category_id)).reduce((a, t) => a + t.amount, 0);
+  const goal = ts.filter((t) => t.type === 'expense' && isSav(t.category_id) && !t.paid_from_goal).reduce((a, t) => a + t.amount, 0);
+  const moved = moves.filter((x) => x.occurred_on.startsWith(m0.slice(0, 7))).reduce((a, x) => a + x.amount, 0);
+  return { month: m0, income, expenses, savings: goal + moved, goal_savings: goal, moved, balance: income - expenses - goal - moved };
 };
 
 const baseApi = {
   categories: () => wait(categories),
   rules: () => wait(rules),
   learn: async (keyword, category_id) => { rules.push({ keyword, category_id }); },
-  addCategory: async (r) => r,
+  addCategory: async (r) => { const c = { id: `c${Date.now()}`, parent_id: null, user_id: 'mock', ...r }; categories.push(c); return c; },
   transactions: (month) => wait(transactions.filter((t) => t.occurred_on.startsWith(month.slice(0, 7)))),
   recentTransactions: () => wait(transactions),
   transactionsRange: (from, to) => wait([...transactions, ...history].filter((t) => t.occurred_on >= from && t.occurred_on <= to)),
@@ -128,7 +129,7 @@ const baseApi = {
   addTransaction: async (r) => { const t = T(r.type, r.amount, r.category_id, r.note, r.occurred_on, r); transactions.unshift(t); return t; },
   updateTransaction: async (tid, p) => { transactions = transactions.map((t) => (t.id === tid ? { ...t, ...p } : t)); },
   deleteTransaction: async (tid) => { transactions = transactions.filter((t) => t.id !== tid); },
-  summaries: () => wait([...summaries.map((s) => ({ ...s, balance: s.income - s.expenses })), curSummary()]),
+  summaries: () => wait([...summaries.map((s) => ({ ...s, expenses: s.expenses - s.savings, goal_savings: s.savings, moved: 0, balance: s.income - s.expenses })), curSummary()]),
   categoryTotals: (months) => {
     const out = [];
     for (const month of months) {
@@ -139,7 +140,7 @@ const baseApi = {
         const k = `${t.type}|${top(t.category_id)?.name || 'Necategorizat'}|${c?.parent_id ? c.name : ''}`;
         acc.set(k, (acc.get(k) || 0) + t.amount);
       }
-      if (month !== m0) acc.set('expense|Mâncare|Cafea', 80), acc.set('expense|Mâncare|Supermarket', 615), acc.set('expense|Distracție|', 420), acc.set('expense|Locuință|Chirie', 1650);
+      if (month !== m0) acc.set('income|Salariu|', 4800), acc.set('income|Tips|', 400), acc.set('expense|Mâncare|Cafea', 80), acc.set('expense|Mâncare|Supermarket', 615), acc.set('expense|Distracție|', 420), acc.set('expense|Locuință|Chirie', 1650);
       for (const [k, total] of acc) { const [type, category, sub] = k.split('|'); out.push({ month, type, category, subcategory: sub || null, total }); }
     }
     return wait(out);
@@ -169,7 +170,8 @@ const baseApi = {
   settings: () => wait(settingsRow),
   saveOpening: async (r) => { settingsRow = { ...r, opening_date: today() }; },
   savingsMoves: () => wait(moves),
-  addSavingsMove: async (amount, note) => { const mv = { id: `sv${Date.now()}`, amount, note, occurred_on: today(), created_at: new Date().toISOString() }; moves.unshift(mv); return mv; },
+  addSavingsMove: async (amount, note) => {
+    if (amount > 0) { const b = await baseApi.balances(); if (amount > b.current_balance + 0.005) throw new Error(`Ai doar ${Math.max(0, Math.round(b.current_balance))} lei în sold. Nu poți pune deoparte mai mult.`); } const mv = { id: `sv${Date.now()}`, amount, note, occurred_on: today(), created_at: new Date().toISOString() }; moves.unshift(mv); return mv; },
   deleteSavingsMove: async (id) => { moves = moves.filter((x) => x.id !== id); },
   household: () => wait(household),
   createHousehold: async (name, dn) => { household = { id: 'h1', name, code: 'K7Q2MX', members: [{ user_id: 'mock', display_name: dn }] }; return 'K7Q2MX'; },

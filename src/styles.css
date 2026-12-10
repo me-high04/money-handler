@@ -626,3 +626,5 @@ input[type='search']::-webkit-search-cancel-button { -webkit-appearance: none; }
 .copybtn code { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; background: none; padding: 0; }
 .copybtn:active { transform: scale(.99); }
 .copybtn code.secret { font-weight: 700; }
+.easy { border: 1px solid var(--line); border-radius: 1rem; padding: 0.875rem 1rem; }
+.easy-t { display: block; font-size: 1rem; }

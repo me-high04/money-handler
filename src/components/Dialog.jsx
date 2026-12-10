@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import Fit from './Fit.jsx';
 import Icon from './Icon.jsx';
 
@@ -70,7 +71,8 @@ export default function Dialog({ title, onClose, children, footer, dirty = false
   const keepRef = useRef(null);
   useEffect(() => { if (asking) keepRef.current?.focus(); }, [asking]);
 
-  return (
+  // direct în <body>: altfel o secțiune animată (transform) de pe pagină devine „ecranul” ferestrei și X-ul iese din vedere
+  return createPortal(
     <div className={`dialog-backdrop ${closing ? 'closing' : ''}`} onMouseDown={(e) => e.target === e.currentTarget && requestClose()}>
       <div className={`dialog ${size === 'sm' ? 'dialog-sm' : ''}`} role={role} aria-modal="true" aria-labelledby={titleId} ref={panel}>
         <div className="dialog-head">
@@ -89,6 +91,7 @@ export default function Dialog({ title, onClose, children, footer, dirty = false
         <div className="dialog-body">{typeof children === 'function' ? children(requestClose, finish) : children}</div>
         {footer && <div className="dialog-foot">{typeof footer === 'function' ? footer(requestClose, finish) : footer}</div>}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

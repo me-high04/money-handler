@@ -137,9 +137,10 @@ describe('recommendations', () => {
   const now = new Date(2026, 11, 1); // 1 dec 2026
   it('free monthly averages last 3 closed months without savings', () => {
     const s = [
-      { month: '2026-09-01', income: 5000, expenses: 4000, savings: 500 },
-      { month: '2026-10-01', income: 5000, expenses: 4200, savings: 400 },
-      { month: '2026-11-01', income: 5200, expenses: 3870, savings: 600 },
+      // economiile nu mai sunt în „expenses”
+      { month: '2026-09-01', income: 5000, expenses: 3500, savings: 500 },
+      { month: '2026-10-01', income: 5000, expenses: 3800, savings: 400 },
+      { month: '2026-11-01', income: 5200, expenses: 3270, savings: 600 },
       { month: '2026-12-01', income: 5200, expenses: 100, savings: 0 }
     ];
     expect(freeMonthly(s, '2026-12-01')).toBe(Math.round((1500 + 1200 + 1930) / 3));

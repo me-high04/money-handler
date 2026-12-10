@@ -1,3 +1,4 @@
+import { savingsRoomError } from '../lib/savingsRoom.js';
 import { useRef, useState } from 'react';
 import { useData, useLoad } from '../context.jsx';
 import { api } from '../lib/api.js';
@@ -37,7 +38,7 @@ export default function HouseholdGoals({ household, colorOf, meId }) {
       {goals.error && <div className="err" role="alert">{humanError(goals.error)}</div>}
       {goals.data && !active.length && (
         <div className="card empty stack" style={{ alignItems: 'center' }}>
-          <span>Strângeți împreună pentru ceva de casă (ex. „Canapea nouă, 3.500 lei”). Fiecare pune când poate, iar banii apar la cheltuielile lui, la Economii.</span>
+          <span>Strângeți împreună pentru ceva de casă (ex. „Canapea nouă, 3.500 lei”). Fiecare pune când poate, iar banii trec din soldul lui la economii.</span>
           <button type="button" className="btn sm blue" onClick={() => setAdding(true)}><Icon name="plus" size="1rem" /> Primul obiectiv comun</button>
         </div>
       )}
@@ -77,20 +78,22 @@ function HGoalCard({ g, saved, people, colorOf, meId, onChanged }) {
     if (busyRef.current) return;
     const amount = toNum(val);
     if (!(amount > 0)) { setErr('Scrie suma în lei, de ex. 200.'); inputRef.current?.focus(); return; }
+    const room = await savingsRoomError(amount);
+    if (room) { setErr(room); inputRef.current?.focus(); return; }
     busyRef.current = true; setBusy(true); setErr(null);
     try {
       const tx = await api.contributeHouseholdGoal(g.id, amount);
       setVal(''); setOpen(false); onChanged();
-      fb.ok(`Ai pus ${lei(amount)} pentru „${g.name}”. Apare la cheltuielile tale, la Economii.`, { ms: 5000, action: tx ? { label: 'Anulează', run: async () => { try { await api.deleteTransaction(tx); onChanged(); } catch (e2) { fb.err(e2); } } } : undefined });
+      fb.ok(`Ai pus ${lei(amount)} pentru „${g.name}”. A trecut din soldul tău la economii.`, { ms: 5000, action: tx ? { label: 'Anulează', run: async () => { try { await api.deleteTransaction(tx); onChanged(); } catch (e2) { fb.err(e2); } } } : undefined });
     } catch (e2) { setErr(humanError(e2)); } finally { busyRef.current = false; setBusy(false); }
   };
   const finish = async () => {
-    const ok = await fb.confirm({ title: `Gata cu „${g.name}”?`, body: `Îl mutați la „Atinse”. Ați strâns ${lei(saved)} din ${lei(target)}. Banii puși rămân la cheltuielile fiecăruia.`, confirm: 'Da, l-am atins' });
+    const ok = await fb.confirm({ title: `Gata cu „${g.name}”?`, body: `Îl mutați la „Atinse”. Ați strâns ${lei(saved)} din ${lei(target)}. Banii puși rămân la economiile fiecăruia.`, confirm: 'Da, l-am atins' });
     if (!ok) return;
     try { await api.updateHouseholdGoal(g.id, { status: 'done' }); onChanged(); fb.ok(`Felicitări! „${g.name}” e atins.`); } catch (e) { fb.err(e); }
   };
   const remove = async () => {
-    const ok = await fb.confirm({ title: `Ștergi „${g.name}”?`, body: 'Obiectivul dispare pentru toată casa. Banii deja puși rămân la cheltuielile fiecăruia, la Economii.', confirm: 'Șterge obiectivul', danger: true });
+    const ok = await fb.confirm({ title: `Ștergi „${g.name}”?`, body: 'Obiectivul dispare pentru toată casa. Banii deja puși rămân la economiile fiecăruia.', confirm: 'Șterge obiectivul', danger: true });
     if (!ok) return;
     try { await api.deleteHouseholdGoal(g.id); onChanged(); fb.ok('Obiectivul a fost șters.'); } catch (e) { fb.err(e); }
   };
@@ -137,7 +140,7 @@ function HGoalCard({ g, saved, people, colorOf, meId, onChanged }) {
             <button className="btn sm" style={{ flex: '1 1 8rem' }} disabled={busy} aria-busy={busy}>{busy ? 'Se salvează…' : 'Pune deoparte'}</button>
             <button type="button" className="btn sm ghost" onClick={() => { setOpen(false); setErr(null); setVal(''); }}>Anulează</button>
           </div>
-          <div className="small muted">Suma intră la cheltuielile tale (Economii / Obiective), ca la obiectivele personale.</div>
+          <div className="small muted">Banii trec din soldul tău curent la economii. Nu apar la cheltuieli.</div>
         </form>
       )}
     </div>

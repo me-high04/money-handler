@@ -1,3 +1,4 @@
+import { savingsRoomError } from '../lib/savingsRoom.js';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useData } from '../context.jsx';
@@ -54,6 +55,8 @@ export default function QuickAdd({ title = 'Ce ai mai cheltuit?', autoFocus = fa
       // „300 economii” / „500 pus deoparte” → mută bani la Economii (transfer, nu cheltuială)
       const cat = byId?.get(categoryId);
       if (parsed.type === 'expense' && cat?.is_savings) {
+        const room = await savingsRoomError(parsed.amount);
+        if (room) throw new Error(room);
         const mv = await api.addSavingsMove(parsed.amount, cap(parsed.description) || null, parsed.dateHint === 'ieri' ? yesterday() : undefined);
         fb.ok(`Pus deoparte: ${lei(parsed.amount)} la Economii.`, { ms: 5000, action: mv?.id ? { label: 'Anulează', run: async () => { try { await api.deleteSavingsMove(mv.id); refresh(); } catch (er) { fb.err(er); } } } : undefined });
         setText(''); setPicking(false); refresh(); onDone?.();

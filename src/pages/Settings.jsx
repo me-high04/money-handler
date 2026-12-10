@@ -12,8 +12,10 @@ import { useLoad } from '../context.jsx';
 import { OpeningDialog } from '../components/SavingsDialog.jsx';
 import { lei } from '../lib/format.js';
 import IngestSetup from '../components/IngestSetup.jsx';
+import FeedbackDialog from '../components/FeedbackDialog.jsx';
 
 export default function Settings({ user }) {
+  const [fbOpen, setFbOpen] = useState(false);
   const { byId, categories, rules } = useData();
   const fb = useFeedback();
   const [theme, setT] = useState(getTheme());
@@ -69,6 +71,18 @@ export default function Settings({ user }) {
         </div>
       </section>
       {opening && <OpeningDialog current={st.data} onClose={() => setOpening(false)} onDone={() => setSv((x) => x + 1)} />}
+
+      <section className="card stack" aria-labelledby="h-fb">
+        <h2 id="h-fb" className="sec-title"><Icon name="info" /> Părerea ta</h2>
+        <div className="setrow">
+          <span style={{ flex: '1 1 12rem', minWidth: 0 }}>
+            <b style={{ display: 'block' }}>Ceva nu merge sau ai o idee?</b>
+            <span className="small muted">Scrie liber, anonim. Citim tot.</span>
+          </span>
+          <button type="button" className="btn sm blue" onClick={() => setFbOpen(true)}>Trimite părerea</button>
+        </div>
+      </section>
+      {fbOpen && <FeedbackDialog onClose={() => setFbOpen(false)} />}
 
       <IngestSetup />
 

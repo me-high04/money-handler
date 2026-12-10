@@ -9,7 +9,7 @@ export const GLOSSARY = {
   ramas: ['Îți mai rămân', 'Cât ai încasat luna asta minus cât ai cheltuit (inclusiv banii puși deoparte).', 'Ex.: ai încasat 5.000, ai cheltuit 3.200 → îți mai rămân 1.800 lei.'],
   recurente: ['Recurente', 'Plăți sau încasări care se repetă în fiecare lună, în aceeași zi. Le treci o dată, apoi apar singure.', 'Ex.: chiria pe 5, Netflix pe 12, salariul pe 1.'],
   liberi: ['Bani liberi pe lună', 'Cât îți rămâne în medie pe lună, din ultimele 3 luni încheiate: venituri minus cheltuieli (fără banii puși deoparte). E o estimare.', 'Ex.: 1.500, 1.100 și 1.300 lei rămași → 1.300 lei liberi pe lună.'],
-  deoparte: ['Pus deoparte', 'Banii pe care i-ai pus pentru obiective. Se numără la cheltuieli, ca să nu-i cheltui de două ori.', 'Ex.: pui 300 lei pentru „Vacanță” → apar la Economii / Obiective.'],
+  deoparte: ['Pus deoparte', 'Banii mutați la economii sau la obiective în luna asta. Nu sunt cheltuieli, dar nu mai sunt disponibili în soldul curent.', 'Ex.: pui 300 lei pentru „Vacanță” → soldul scade cu 300, cheltuielile rămân la fel.'],
   comun: ['Comun', 'Un ecran pe care îl vedeți amândoi: doar cheltuielile de Supermarket și Casă & curățenie ale fiecăruia, adunate. Restul rămâne personal.', 'Ex.: tu 600 lei la Lidl, el 400 lei la Mega → 1.000 lei împreună pe casă.'],
   sgr: ['Garanție SGR', 'Cei 0,50 lei plătiți în plus pe fiecare sticlă sau doză. Îi primești înapoi când returnezi ambalajul.', 'Ex.: 4 doze de suc → 2 lei garanție.'],
   verificat: ['De verificat', 'Tranzacții pentru care n‑am știut categoria. Alege-o o dată și o țin minte data viitoare.', 'Ex.: „12 lavazza” → alegi Cafea → de acum „lavazza” merge singur la Cafea.']

@@ -1,3 +1,4 @@
+import { savingsRoomError } from '../lib/savingsRoom.js';
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import Dialog from '../components/Dialog.jsx';
@@ -50,6 +51,7 @@ function GoalCard({ g, i, p, onChanged }) {
       const ok = await fb.confirm({ title: `Închizi „${g.name}”?`, body: <>Îl treci ca și cumpărat cu <b>{lei(amount)}</b>. {amount > saved ? <>Din banii strânși se acoperă {lei(saved)}, diferența de {lei(amount - saved)} intră la cheltuieli.</> : 'Banii strânși îl acoperă, nu se mai numără încă o dată la cheltuieli.'} Obiectivul dispare din listă.</>, confirm: 'Da, l-am cumpărat' });
       if (!ok) return;
     }
+    if (mode === 'add') { const room = await savingsRoomError(amount); if (room) { setErr(room); inputRef.current?.focus(); return; } }
     busyRef.current = true; setBusy(true);
     try {
       if (mode === 'add') {
@@ -100,7 +102,7 @@ function GoalCard({ g, i, p, onChanged }) {
             <button className="btn sm" style={{ flex: '1 1 140px' }} disabled={busy} aria-busy={busy}>{busy ? 'Se salvează…' : mode === 'add' ? 'Pune deoparte' : 'Închide obiectivul'}</button>
             <button type="button" className="btn sm ghost" onClick={() => { setMode(null); setErr(null); }}>Anulează</button>
           </div>
-          <div className="small muted">{mode === 'add' ? 'Suma apare la cheltuieli, la Economii / Obiective, ca să nu o cheltui de două ori.' : 'Ce ai strâns nu se mai numără încă o dată la cheltuieli. Doar diferența, dacă a costat mai mult.'}</div>
+          <div className="small muted">{mode === 'add' ? 'Banii trec din soldul curent la economii. Nu apar la cheltuieli.' : 'Ce ai strâns nu se mai numără încă o dată la cheltuieli. Doar diferența, dacă a costat mai mult.'}</div>
         </form>
       )}
     </div>

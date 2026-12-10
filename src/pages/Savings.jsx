@@ -95,7 +95,7 @@ export default function Savings() {
         {settings.data?.savings_opening > 0 && <div className="small muted" style={{ marginTop: 8 }}>Plus {lei(settings.data.savings_opening)} pe care le aveai deja la pornire · <button type="button" className="linkbtn" onClick={() => setDlg('opening')}>schimbă</button></div>}
       </section>
 
-      {(dlg === 'in' || dlg === 'out') && <SavingsDialog mode={dlg} savings={savings || 0} onClose={() => setDlg(null)} onDone={reload} />}
+      {(dlg === 'in' || dlg === 'out') && <SavingsDialog mode={dlg} savings={savings || 0} available={bal.data ? Number(bal.data.current_balance) : null} onClose={() => setDlg(null)} onDone={reload} />}
       {dlg === 'opening' && <OpeningDialog current={settings.data} onClose={() => setDlg(null)} onDone={reload} />}
     </>
   );

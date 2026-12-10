@@ -17,7 +17,7 @@ const realApi = {
   learn: async (keyword, category_id) =>
     must(await supabase.from('keyword_rules').upsert({ keyword, category_id }, { onConflict: 'user_id,keyword' })),
 
-  addCategory: async (row) => must(await supabase.from('categories').insert(row).select().single()),
+  addCategory: async (row) => must(await supabase.from('categories').insert({ user_id: await uid(), ...row }).select().single()),
 
   transactions: async (month) =>
     must(

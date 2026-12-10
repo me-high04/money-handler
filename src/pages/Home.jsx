@@ -14,6 +14,7 @@ import Info, { Skeleton } from '../components/Info.jsx';
 import { useFeedback } from '../components/Feedback.jsx';
 import { spendPerDay, weekSummary, lastWeek } from '../lib/insights.js';
 import SavingsDialog, { OpeningDialog } from '../components/SavingsDialog.jsx';
+import { WeeklyFeedback } from '../components/FeedbackDialog.jsx';
 import { useState } from 'react';
 import { addMonths } from '../lib/dates.js';
 import { dayLabel } from '../lib/dates.js';
@@ -63,8 +64,7 @@ export default function Home({ user }) {
   const prevM = addMonths(month, -1);
   const leftKey = `mh-leftover-${prevM}`;
   const [leftDone, setLeftDone] = useState(() => { try { return !!localStorage.getItem(leftKey); } catch { return false; } });
-  const movedPrev = (sm.data || []).filter((x) => x.occurred_on >= prevM && x.occurred_on < month).reduce((a, x) => a + Number(x.amount), 0);
-  const leftover = m.last && sm.data ? Math.round(Number(m.last.balance) - movedPrev) : 0;
+  const leftover = m.last ? Math.round(Number(m.last.balance)) : 0; // „balance” scade deja ce ai pus deoparte
   const showLeft = !leftDone && new Date().getDate() <= 10 && leftover >= 20;
   const markLeft = () => { try { localStorage.setItem(leftKey, '1'); } catch { /* nimic */ } setLeftDone(true); };
   const prevName = MONTHS[Number(prevM.slice(5, 7)) - 1];
@@ -80,6 +80,7 @@ export default function Home({ user }) {
 
   return (
     <>
+      <WeeklyFeedback />
       <TopBar hello={hello} title={title} actions={<Link to="/setari" className="iconbtn mobile-only" aria-label="Setări"><Icon name="gear" size="1.25rem" /></Link>} />
       {m.error && <div className="err" role="alert">{m.error}</div>}
 
@@ -242,7 +243,7 @@ export default function Home({ user }) {
       </div>
       {dlg && (dlg.kind === 'opening'
         ? <OpeningDialog current={st.data} onClose={() => setDlg(null)} onDone={() => setBv((x) => x + 1)} />
-        : <SavingsDialog mode={dlg.kind} savings={savings || 0} preset={dlg.preset} note={dlg.note} onClose={() => setDlg(null)} onDone={() => { if (dlg.left) markLeft(); setBv((x) => x + 1); }} />)}
+        : <SavingsDialog mode={dlg.kind} savings={savings || 0} available={bal.data ? Number(bal.data.current_balance) : null} preset={dlg.preset} note={dlg.note} onClose={() => setDlg(null)} onDone={() => { if (dlg.left) markLeft(); setBv((x) => x + 1); }} />)}
     </>
   );
 }
